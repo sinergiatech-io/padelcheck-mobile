@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
+import { skipToken, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, apiClient } from '@/lib/api-client'
 
 interface LinkedPlayer {
@@ -37,7 +37,7 @@ export function useLinkedPlayers(accountId: string, clubId: string, entry: strin
   const client = useQueryClient()
   const entryKey = ['club-players-position', accountId, clubId, entry]
   const additionKey = ['club-players-addition', accountId, clubId, entry]
-  const addition = useQuery<Addition | null>({ queryKey: additionKey, enabled: false }).data
+  const addition = useQuery<Addition | null>({ queryKey: additionKey, queryFn: skipToken }).data
   const lastAddition = useRef<Addition | null>(null)
   const [initial] = useState(() => client.getQueryData<Position>(entryKey) ?? { query: '', offset: 0 })
   const [query, setQuery] = useState(initial.query)
