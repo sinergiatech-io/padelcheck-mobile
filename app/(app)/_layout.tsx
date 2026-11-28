@@ -1,5 +1,5 @@
 import { StartupReady } from '@/features/startup/StartupReady'
-import { Redirect, Tabs, usePathname } from 'expo-router'
+import { Redirect, Tabs, router, usePathname } from 'expo-router'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { SvgXml } from 'react-native-svg'
 import { venueIcons } from '@/features/club/venues/venue-icons'
@@ -14,6 +14,7 @@ import {
   BottomNavTournamentsIcon,
 } from '@/components/icons/BottomNavIcons'
 import { useAuth } from '@/context/AuthContext'
+import { ClubBottomNav } from '@/features/club/category-policy/ClubBottomNav'
 import { guardRedirect } from '@/features/auth/access-destination'
 import { SessionUnverified } from '@/features/auth/SessionUnverified'
 import { ROUTES } from '@/lib/constants'
@@ -34,6 +35,11 @@ function AppTabs({ mode }: { mode: 'player' | 'club' }) {
 
   return (
     <Tabs
+      tabBar={mode === 'club' ? () => (
+        <ClubBottomNav bottomInset={insets.bottom} selectedLabel="Dashboard"
+          onDashboard={() => undefined} onEvents={() => router.push('/club/events')}
+          onPlayers={() => router.push('/club/players')} onClub={() => router.push('/club/settings')} />
+      ) : undefined}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: BOTTOM_NAV_ACTIVE_COLOR,
