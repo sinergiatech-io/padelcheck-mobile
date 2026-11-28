@@ -17,10 +17,10 @@ import { invitationGenders } from '../events/club-player-invitation'
 import { useCatalog } from '../events/use-divisions'
 import { candidateCategory, fullName, useDirectClubPlayer } from './use-direct-club-player'
 
-const body = 'font-inter-400 text-sm text-dark-900'
-const caption = 'font-inter-400 text-xs text-[#605e64]'
-const label = 'font-inter-600 text-sm text-dark-900'
-const field = 'h-14 rounded-lg border border-[#969598] bg-[#fefefe] px-4'
+const body = 'font-inter-400 text-[14px] leading-[20px] text-dark-900'
+const caption = 'font-inter-400 text-[12px] leading-[16px] text-[#605e64]'
+const label = 'font-inter-600 text-[14px] leading-[20px] text-dark-900'
+const field = 'h-[56px] rounded-[8px] border border-[#969598] bg-[#fefefe] px-[16px]'
 const content = { flexGrow: 1, padding: 16, gap: 16 }
 const backIcon = Image.resolveAssetSource(require('@/assets/direct-club-player/back.svg'))?.uri ?? null
 const searchIcon = Image.resolveAssetSource(require('@/assets/direct-club-player/search.svg'))?.uri ?? null
@@ -66,14 +66,14 @@ function DirectPlayer({ accountId, clubId, origin }: { accountId: string; clubId
 
   return <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-dark-900">
     <StatusBar style="light" />
-    <View className="h-14 flex-row items-center gap-2 px-4">
-      <Pressable className="size-8 items-center justify-center" accessibilityRole="button" accessibilityLabel="Volver" disabled={flow.saving} onPress={flow.back}>
+    <View className="h-[56px] flex-row items-center gap-[8px] px-[16px]">
+      <Pressable className="size-[32px] items-center justify-center" accessibilityRole="button" accessibilityLabel="Volver" disabled={flow.saving} onPress={flow.back}>
         <SvgUri uri={backIcon} width={24} height={24} />
       </Pressable>
-      <Text accessibilityRole="header" className="font-inter-700 text-xl text-white">{title}</Text>
+      <Text accessibilityRole="header" className="font-inter-700 text-[20px] leading-[28px] text-white">{title}</Text>
     </View>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-[#fefefe]">
-      {flow.denied ? <View className="flex-1 p-4"><Text accessibilityRole="alert" className={body}>No tenés permiso para agregar jugadores a este club.</Text></View>
+      {flow.denied ? <View className="flex-1 p-[16px]"><Text accessibilityRole="alert" className={body}>No tenés permiso para agregar jugadores a este club.</Text></View>
       : flow.view === 'search' ? <RefreshableScrollView contentContainerStyle={content} alwaysBounceVertical
         refreshing={refresh.refreshing} onRefresh={refreshSearch} keyboardShouldPersistTaps="handled">
         <Text className={caption}>Buscá un perfil global por nombre o email.</Text>
@@ -82,7 +82,7 @@ function DirectPlayer({ accountId, clubId, origin }: { accountId: string; clubId
           autoCapitalize="none" placeholder="Buscar por nombre o email" accessibilityLabel="Buscar por nombre o email" />
         {flow.query.trim().length < 2 && <Notice icon={searchNotice} title="Buscá antes de crear">Encontrá un perfil existente para vincularlo. También podés crear uno nuevo.</Notice>}
         {flow.pending && <Text accessibilityLiveRegion="polite" className={body}>Buscando jugadores…</Text>}
-        {flow.showSearch && flow.search.isError && <View className="gap-2">
+        {flow.showSearch && flow.search.isError && <View className="gap-[8px]">
           <Text accessibilityRole="alert" className={body}>No pudimos cargar jugadores.</Text>
           <Button variant="secondary" onPress={() => {
             if (flow.search.isFetchNextPageError) void flow.search.fetchNextPage({ cancelRefetch: false })
@@ -93,7 +93,7 @@ function DirectPlayer({ accountId, clubId, origin }: { accountId: string; clubId
           Probá con otro nombre o email, o creá un jugador nuevo.
         </Notice>}
         {flow.candidates.map(player => <Pressable key={player.playerId} accessibilityRole="button" onPress={() => flow.select(player)}
-          className="gap-1 rounded-lg border border-divider p-3">
+          className="gap-1 rounded-[8px] border border-divider p-3">
           <Text className={label}>{fullName(player)}</Text>
           <Text className={caption}>{[player.email, candidateCategory(player)].filter(Boolean).join(' · ')}</Text>
         </Pressable>)}
@@ -138,20 +138,20 @@ function DirectPlayer({ accountId, clubId, origin }: { accountId: string; clubId
           <Notice icon={linkNotice} title={flow.alreadyLinked ? 'Este jugador ya está vinculado a tu club.' : 'Vincular este jugador al club'}>
             {flow.alreadyLinked ? 'Podés encontrarlo en el listado de jugadores.' : 'Solo agregaremos el vínculo a tu club. Su identidad, categoría global y acceso se conservan.'}
           </Notice>
-          <View className="min-h-14 flex-row items-center gap-2 rounded-lg border border-primary-500 bg-[#f8f8e9] p-2">
-            <View className="size-10 items-center justify-center rounded-full bg-[#eef0c1]"><SvgUri uri={personIcon} width={19.9832} height={19.9832} /></View>
+          <View className="min-h-[56px] flex-row items-center gap-[8px] rounded-[8px] border border-primary-500 bg-[#f8f8e9] p-2">
+            <View className="size-[40px] items-center justify-center rounded-full bg-[#eef0c1]"><SvgUri uri={personIcon} width={19.9832} height={19.9832} /></View>
             <Text className={`${label} flex-1`}>{fullName(flow.candidate)}</Text>
           </View>
           <View><Text className={caption}>{flow.candidate.email}</Text><Text className={caption}>{candidateCategory(flow.candidate)}</Text></View>
         </>}
-        {!!flow.error && <Text accessibilityRole="alert" className={`${body} rounded-lg bg-[#fdecec] p-3`}>{flow.error}</Text>}
+        {!!flow.error && <Text accessibilityRole="alert" className={`${body} rounded-[8px] bg-[#fdecec] p-3`}>{flow.error}</Text>}
       </ScrollView>}
-      <View className="gap-2 p-4 pb-6">
+      <View className="gap-[8px] p-[16px] pb-[24px]">
         {!flow.denied && (flow.view === 'search'
-          ? <Button className="h-12 rounded-lg" onPress={flow.startCreate}>Crear nuevo jugador</Button>
-          : flow.alreadyLinked ? <Button className="h-12 rounded-lg" onPress={flow.locate}>Ver en el listado</Button>
-            : <Button className="h-12 rounded-lg" loading={flow.saving} onPress={() => void flow.save()}>{flow.error ? 'Reintentar' : submitLabel}</Button>)}
-        <Button variant="ghost" className="h-12 rounded-lg bg-[#e7e7e8]" disabled={flow.saving} onPress={flow.cancel}>Cancelar</Button>
+          ? <Button className="h-[48px] rounded-[8px]" onPress={flow.startCreate}>Crear nuevo jugador</Button>
+          : flow.alreadyLinked ? <Button className="h-[48px] rounded-[8px]" onPress={flow.locate}>Ver en el listado</Button>
+            : <Button className="h-[48px] rounded-[8px]" loading={flow.saving} onPress={() => void flow.save()}>{flow.error ? 'Reintentar' : submitLabel}</Button>)}
+        <Button variant="ghost" className="h-[48px] rounded-[8px] bg-[#e7e7e8]" disabled={flow.saving} onPress={flow.cancel}>Cancelar</Button>
       </View>
     </KeyboardAvoidingView>
     <ClubBottomNav selectedLabel="Jugadores" bottomInset={insets.bottom} busy={flow.saving} onPlayers={flow.cancel}
@@ -160,16 +160,16 @@ function DirectPlayer({ accountId, clubId, origin }: { accountId: string; clubId
 }
 
 function Notice({ title, children, icon }: { title: string; children: string; icon?: string | null }) {
-  return <View className="flex-row items-center gap-4 rounded-lg border border-[#bbd2ff] bg-[#eaf2fd] p-3">
+  return <View className="flex-row items-center gap-[16px] rounded-[8px] border border-[#bbd2ff] bg-[#eaf2fd] p-3">
     {!!icon && <View className="ml-0.5"><SvgUri uri={icon} width={20} height={20} /></View>}
     <View className="flex-1 gap-0.5"><Text className={label}>{title}</Text><Text className={caption}>{children}</Text></View>
   </View>
 }
 
 function Field({ title, error, children }: { title: string; error?: string; children: ReactNode }) {
-  return <View className="gap-2">
+  return <View className="gap-[8px]">
     <Text className={body}>{title} <Text className="text-error">*</Text></Text>
     {children}
-    {!!error && <Text accessibilityRole="alert" className="font-inter-400 text-xs text-error">{error}</Text>}
+    {!!error && <Text accessibilityRole="alert" className="font-inter-400 text-[12px] leading-[16px] text-error">{error}</Text>}
   </View>
 }
