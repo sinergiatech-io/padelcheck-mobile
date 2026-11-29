@@ -1,5 +1,6 @@
 export type EventStatus =
   | 'DRAFT'
+  | 'PUBLISHED'
   | 'INSCRIPTION_OPEN'
   | 'INSCRIPTION_CLOSED'
   | 'IN_PROGRESS'

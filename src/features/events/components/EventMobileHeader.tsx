@@ -13,15 +13,19 @@ type EventMobileHeaderProps = {
   eventId: string
   /** Destino del botón volver. Por defecto: listado de eventos. */
   backHref?: string
+  title?: string
 }
 
-export function EventMobileHeader({ eventId, backHref = '/events' }: EventMobileHeaderProps) {
+export function EventMobileHeader({ eventId, backHref = '/events', title }: EventMobileHeaderProps) {
   const insets = useSafeAreaInsets()
-  const [title, setTitle] = useState<string>('')
+  const [mockTitle, setMockTitle] = useState('')
 
   useEffect(() => {
-    eventsMockService.getEvent(eventId).then((event) => setTitle(event?.title ?? ''))
-  }, [eventId])
+    if (title !== undefined) return
+    let active = true
+    void eventsMockService.getEvent(eventId).then(event => { if (active) setMockTitle(event?.title ?? '') })
+    return () => { active = false }
+  }, [eventId, title])
 
   const statusBarFallback = Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 0) : 0
   const topInset = Math.max(insets.top, statusBarFallback)
@@ -47,7 +51,7 @@ export function EventMobileHeader({ eventId, backHref = '/events' }: EventMobile
           <ArrowBackIcon size={22} color="#FFFFFF" />
         </Pressable>
         <Text className="flex-1 font-inter-600 text-h3 text-surface" numberOfLines={1}>
-          {title || '…'}
+          {title ?? (mockTitle || '…')}
         </Text>
       </View>
     </View>
