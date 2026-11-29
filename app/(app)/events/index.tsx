@@ -1,82 +1,79 @@
-import { useCallback, useEffect, useState } from 'react'
 import { router } from 'expo-router'
-import { useFocusEffect } from 'expo-router'
-import { Pressable, Text, View } from 'react-native'
-import { ChevronRight, MapPin } from 'lucide-react-native'
+import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { ChevronRight, CircleX } from 'lucide-react-native'
+import { Button } from '@/components/ui/button'
 import { FigmaSearchField } from '@/components/ui/figma-search-field'
 import { RefreshableScrollView } from '@/components/ui/refreshable-scroll-view'
-import { eventsMockService } from '@/features/events/api/events.mock'
+import { LocationOnIcon } from '@/components/icons/TournamentCardIcons'
+import { accessError, eventDisplay, useEventZone, useNearbyEvents } from '@/features/events/api/events.api'
 import { EventCard } from '@/features/events/components/EventCard'
 import { EventsListMobileHeader } from '@/features/events/components/EventsListMobileHeader'
-import { getSelectedLocationId } from '@/features/events/selected-location'
-import type { Event, Location } from '@/features/events/types'
 import { useRefreshControl } from '@/hooks/use-refresh-control'
 import { ROUTES } from '@/lib/constants'
 
+const openLocation = () => router.push(ROUTES.eventLocation)
+
 export default function EventsScreen() {
-  const [locations, setLocations] = useState<Location[]>([])
-  const [selectedLocation, setSelectedLocation] = useState(getSelectedLocationId)
-  const [events, setEvents] = useState<Event[]>([])
-  const [query, setQuery] = useState('')
-
-  const loadEventsData = useCallback(async (locationId = getSelectedLocationId()) => {
-    const [nextLocations, nextEvents] = await Promise.all([
-      eventsMockService.listLocations(),
-      eventsMockService.listEventsByLocation(locationId),
-    ])
-    setLocations(nextLocations)
-    setSelectedLocation(locationId)
-    setEvents(nextEvents)
-  }, [])
-
-  useEffect(() => {
-    void loadEventsData(selectedLocation)
-  }, [loadEventsData, selectedLocation])
-
-  useFocusEffect(
-    useCallback(() => {
-      const locationId = getSelectedLocationId()
-      if (locationId !== selectedLocation) {
-        setSelectedLocation(locationId)
-      }
-    }, [selectedLocation]),
-  )
-
-  const { refreshing, onRefresh } = useRefreshControl(() => loadEventsData())
-
-  const filteredEvents = events.filter((event) => {
-    const normalizedQuery = query.trim().toLowerCase()
-    if (!normalizedQuery) return true
-    return (
-      event.title.toLowerCase().includes(normalizedQuery) ||
-      event.club.toLowerCase().includes(normalizedQuery) ||
-      event.locationName.toLowerCase().includes(normalizedQuery)
-    )
+  const { account, profile, zone, search, setSearch } = useEventZone()
+  const events = useNearbyEvents(account, zone, search)
+  const permission = accessError(profile.error) ?? accessError(events.error)
+  const { refreshing, onRefresh } = useRefreshControl(async () => {
+    if (permission) return
+    if (zone) await events.refresh()
+    else await profile.refetch({ cancelRefetch: false })
   })
+  const loading = !zone ? profile.isLoading : events.isLoading
+  const searching = !!zone && !loading && !refreshing && (events.typing || events.isFetching)
 
   return (
     <View className="flex-1 bg-background">
       <EventsListMobileHeader />
-      <RefreshableScrollView className="flex-1 bg-background" refreshing={refreshing} onRefresh={onRefresh}>
-        <Pressable
-          className="h-12 flex-row items-center justify-between border-b border-[#e7e7e8] bg-surface px-4"
-          onPress={() => router.push(ROUTES.eventLocation)}
-        >
-          <View className="flex-row items-center gap-2">
-            <MapPin size={20} color="#C9CF38" />
-            <Text className="font-inter-600 text-body-sm text-dark-900">
-              {locations.find((location) => location.id === selectedLocation)?.name ?? ''}
-            </Text>
+      <RefreshableScrollView className="flex-1 bg-background" contentContainerClassName="flex-grow"
+        keyboardShouldPersistTaps="handled" alwaysBounceVertical refreshing={refreshing} onRefresh={onRefresh}>
+        <Pressable className="h-[53px] flex-row items-center justify-between border-b border-divider bg-surface px-4"
+          accessibilityRole="button" onPress={openLocation}>
+          <View className="min-w-0 flex-1 flex-row items-center gap-2">
+            <LocationOnIcon size={20} color="#C9CF38" />
+            <View className="min-w-0 flex-1">
+              <Text numberOfLines={1} className="font-inter-600 text-body-sm text-dark-900">
+                {zone?.localityName ?? 'Elegí tu ubicación'}
+              </Text>
+              {zone && zone.latitude == null && <Text className="font-sans text-caption text-dark-700">Cercanía aproximada</Text>}
+            </View>
           </View>
-          <ChevronRight size={20} color="#2A2536" />
+          <ChevronRight size={20} color="#605E64" />
         </Pressable>
         <View className="gap-4 px-4 pb-24 pt-4">
-          <FigmaSearchField value={query} onChangeText={setQuery} />
-          <View className="gap-4">
-            {filteredEvents.map((event) => (
-              <EventCard key={event.id} event={event} />
-            ))}
-          </View>
+          <FigmaSearchField accessibilityLabel="Buscar eventos" className="min-h-10 py-0" value={search}
+            maxLength={100} editable={!!zone && !permission} onChangeText={setSearch} />
+          {permission ? <Text accessibilityRole="alert" className="rounded-2xl bg-surface p-4">{permission}</Text> : (
+            <>
+              {loading && <View accessibilityLabel="Cargando eventos" className="gap-4">
+                <View className="h-[275px] rounded-2xl bg-[#ddd]" />
+                <View className="h-[275px] rounded-2xl bg-[#ddd]" />
+              </View>}
+              {searching && <ActivityIndicator size="large" color="#b6b5b7" accessibilityLabel="Buscando eventos" />}
+              {!zone && !loading && <View className="gap-2 rounded-2xl border border-divider bg-surface p-4">
+                {profile.isError ? (
+                  <><Text accessibilityRole="alert">No pudimos cargar la ubicación de tu perfil.</Text>
+                    <Button variant="ghost" onPress={onRefresh}>Reintentar</Button></>
+                ) : <Text>Elegí una ubicación para ver eventos cercanos.</Text>}
+                <Button variant="ghost" onPress={openLocation}>Elegir ubicación</Button>
+              </View>}
+              {zone && events.isError && <View className="gap-2 rounded-2xl border border-divider bg-surface p-4">
+                <Text accessibilityRole="alert">No pudimos cargar los eventos.</Text>
+                <Button variant="ghost" onPress={onRefresh}>Reintentar</Button>
+              </View>}
+              {events.data?.map(event => <EventCard key={event.id} event={eventDisplay(event)} />)}
+              {zone && !searching && events.isSuccess && !events.data?.length && (
+                <View className="min-h-[74px] items-center justify-center gap-0.5 rounded-2xl border border-[#ddd] bg-surface p-1">
+                  <CircleX size={20} color="#605e64" />
+                  <Text className="font-inter-500 text-sm text-[#605e64]">{search.trim() ? 'No se encontraron eventos' : 'Esperando eventos'}</Text>
+                  <Text className="font-sans text-xs text-[#929195]">{search.trim() ? 'Intentá con otro nombre' : 'Aún no hay eventos en esta zona'}</Text>
+                </View>
+              )}
+            </>
+          )}
         </View>
       </RefreshableScrollView>
     </View>

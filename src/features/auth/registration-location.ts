@@ -80,8 +80,8 @@ export class RegistrationLocation {
     }
     await Promise.all([...work, this.detect()])
   }
-  async detect() {
-    if (this.asked || this.state.mode === 'detecting') return
+  async detect(replaceSelection = false) {
+    if ((!replaceSelection && this.asked) || this.state.mode === 'detecting') return
     this.asked = true
     const generation = ++this.generation
     const controller = this.flight('detect')
@@ -95,7 +95,8 @@ export class RegistrationLocation {
       if (!validPoint(position)) throw new PositionError('unavailable')
       const result = await this.api.get<{ status: string; reason?: string; location?: Record<string, unknown> }>(
         `/locations/resolve?latitude=${position.latitude}&longitude=${position.longitude}`, { signal: controller.signal, timeoutMs: 12000 })
-      if (generation !== this.generation || controller.signal.aborted || this.state.province || this.state.selection) {
+      if (generation !== this.generation || controller.signal.aborted
+          || (!replaceSelection && (this.state.province || this.state.selection))) {
         if (generation === this.generation && !controller.signal.aborted) this.update({ mode: 'form' })
         return
       }
@@ -179,7 +180,7 @@ export class RegistrationLocation {
     } catch { if (this.current('localities', controller)) this.update({ localityStatus: 'error' }) }
   }
   /** Seeds a saved catalog location (club resume or venue preload). Editable afterwards; never uses GPS. */
-  async preset(value: { provinceId: string; provinceName: string; localityId: string; localityName: string } | null) {
+  async preset(value: { provinceId: string; provinceName: string; localityId: string; localityName: string } | null, point?: Point) {
     this.stopDetection()
     if (!value) {
       this.update({ province: null, selection: null, localities: [], localityStatus: 'idle', errors: {}, changedFrom: undefined })
@@ -189,7 +190,7 @@ export class RegistrationLocation {
     this.update({
       mode: 'form', problem: undefined, errors: {}, changedFrom: undefined, province,
       provinces: this.state.provinces.some(item => item.id === province.id) ? this.state.provinces : [...this.state.provinces, province],
-      selection: { countryCode: 'AR', provinceId: province.id, provinceName: province.name, localityId: value.localityId, localityName: value.localityName },
+      selection: { countryCode: 'AR', provinceId: province.id, provinceName: province.name, localityId: value.localityId, localityName: value.localityName, ...point },
       localities: [{ id: value.localityId, name: value.localityName, provinceId: province.id }],
       localityStatus: 'idle',
     })
