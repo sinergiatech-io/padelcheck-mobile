@@ -28,6 +28,23 @@ const NATIVE_PLAYER_ROOT = '/events'
 const NATIVE_CLUB_ROOT = '/dashboard'
 const WEB_CONTINUE = '/auth/continue'
 const NATIVE_CONTINUE = '/auth-continue'
+const CLUB_DASHBOARD_ACCESS = /^\/club-dashboard-access\/[\w-]+$/
+
+export function clubDashboardAccessPath(clubId: string | null | undefined) {
+  const path = '/club-dashboard-access/' + (clubId ?? '')
+  return CLUB_DASHBOARD_ACCESS.test(path) ? path : null
+}
+
+export function findClubMembership(contexts: AccessContext[] | null | undefined, clubId: string) {
+  if (!Array.isArray(contexts)) return undefined
+  const matching = contexts.map(asContext).filter(context => context?.activity === 'CLUB' && context.clubId === clubId)
+  return matching.length === 1 && matching[0]?.membershipId ? matching[0] : undefined
+}
+
+export function completedClubChoice(contexts: AccessContext[] | null | undefined, clubId: string) {
+  if (findClubMembership(contexts, clubId)?.initialSetupStatus !== 'COMPLETED') return undefined
+  return accessChoices(contexts).find(choice => choice.destination.kind === 'club' && choice.destination.clubId === clubId)
+}
 
 function text(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value : null
@@ -104,8 +121,9 @@ export function acceptedReturnPath(
   returnUrl: string | null | undefined,
 ): string {
   const fallback = destinationPath(platform, destination)
-  if (destination.kind === 'continue') return fallback
   const path = safeInternalPath(returnUrl)
+  if (path && CLUB_DASHBOARD_ACCESS.test(path)) return path
+  if (destination.kind === 'continue') return fallback
   if (platform === 'web' && destination.kind === 'player' && path === WEB_PLAYER_ROOT) return path
   if (platform === 'web' && destination.kind === 'club' && path === WEB_CLUB_ROOT) return path
   if (platform === 'native' && destination.kind === 'player' && path === NATIVE_PLAYER_ROOT) return path
@@ -212,6 +230,8 @@ export function accountEntry(
 ) {
   const path = safeInternalPath(value)
   const choices = accessChoices(contexts)
+  // The access screen validates the requested membership and setup before choosing it.
+  if (path && CLUB_DASHBOARD_ACCESS.test(path)) return { choice: undefined, path }
   const requested = path && registeredPath(platform, path)
     ? choices.filter(item => item.destination.kind !== 'continue'
       && guardRedirect(platform, item.destination, path) === null)

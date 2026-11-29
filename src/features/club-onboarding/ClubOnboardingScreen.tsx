@@ -4,6 +4,7 @@ import { AccessibilityInfo, ActivityIndicator, AppState, findNodeHandle, Keyboar
 import { SvgXml } from 'react-native-svg'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
+import { clubDashboardAccessPath } from '@/features/auth/access-destination'
 import { eyeOnXml, eyeXml } from '@/features/auth/auth-icons'
 import { Banner, Shell, fieldClass, type BannerTone } from '@/features/auth/RegisterShell'
 import { RegistrationLocationFields } from '@/features/auth/RegistrationLocationFields'
@@ -138,7 +139,7 @@ export function ClubOnboardingScreen({ verification = false }: { verification?: 
   }, [view])
 
   const openLogin = (returnUrl?: string) => router.replace({ pathname: '/login', params: returnUrl ? { returnUrl } : {} })
-  const dashboard = () => auth.phase === 'ready' && auth.user ? router.replace('/dashboard') : openLogin('/dashboard')
+  const dashboard = () => router.replace(clubDashboardAccessPath(state.completedClubId ?? state.resume?.clubId) ?? '/club-dashboard-access/unavailable')
   const copy = copyFor(view, { email: state.email, payment: state.payment, plan: state.plan, completedPlan: state.completedPlan })
   const working = busy !== null
   const consultingPayment = busy === 'payment'

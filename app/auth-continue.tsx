@@ -49,6 +49,7 @@ export default function AuthContinueScreen() {
         {hasClub && !hasPlayer && <Pressable className="min-h-12 justify-center" accessibilityRole="button" onPress={() => setActivity("PLAYER")}><Text className="font-inter-500">Crear perfil de jugador</Text></Pressable>}
         {hasPlayer && !hasClub && <Pressable className="min-h-12 justify-center" accessibilityRole="button" onPress={() => setActivity("CLUB")}><Text className="font-inter-500">Registrar mi club</Text></Pressable>}
         {user?.hasLocalPassword === false && <Pressable className="min-h-12 justify-center" accessibilityRole="button" onPress={() => router.push("/forgot-password")}><Text className="font-inter-500">Crear contraseña</Text></Pressable>}
+        <Pressable className="min-h-12 justify-center" accessibilityRole="button" onPress={() => void logout()}><Text className="font-inter-500">Cerrar sesión</Text></Pressable>
       </View>}
       <Pressable className="mt-auto min-h-12 items-center justify-center rounded-lg border" accessibilityRole="button"
         onPress={() => {

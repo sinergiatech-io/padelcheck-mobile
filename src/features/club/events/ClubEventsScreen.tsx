@@ -30,12 +30,13 @@ export function ClubEventsScreen() {
   if (phase !== 'ready') return <Redirect href="/login" />
   if (destination?.kind !== 'club') return <Redirect href="/events" />
   const clubId = destination.clubId
-  const permissions = user?.accessContexts?.find(context => context.activity === 'CLUB' && context.clubId === clubId)?.permissions
-  if (!permissions?.includes('MANAGE_TOURNAMENTS')) return <Shell title="Eventos"><Notice error>No tenés permiso para gestionar los eventos de este club.</Notice></Shell>
-  if (params.eventId === 'new') return <Wizard key={clubId} clubId={clubId} />
+  const context = user?.accessContexts?.find(context => context.activity === 'CLUB' && context.clubId === clubId)
+  if (!context?.permissions?.includes('MANAGE_TOURNAMENTS')) return <Shell title="Eventos"><Notice error>No tenés permiso para gestionar los eventos de este club.</Notice></Shell>
+  const inactive = context.clubStatus === 'INACTIVE'
+  if (params.eventId === 'new') return inactive ? <Redirect href="/club/events" /> : <Wizard key={clubId} clubId={clubId} />
   const parts = Array.isArray(params.parts) ? params.parts : params.parts ? [params.parts] : []
   if (params.eventId) return <EventScreen key={clubId + ':' + params.eventId + ':' + parts.join('/')} clubId={clubId} eventId={params.eventId} parts={parts} />
-  return <EventList key={clubId} clubId={clubId} />
+  return <EventList key={clubId} clubId={clubId} inactive={inactive} />
 }
 
 
@@ -43,11 +44,12 @@ export function ClubEventsScreen() {
 
 
 
-function EventList({ clubId }: { clubId: string }) {
+function EventList({ clubId, inactive }: { clubId: string; inactive: boolean }) {
   const query = useEventList(clubId)
   const search = useEventSearch(query.data ?? [])
   const refresh = useManualRefresh(query.refetch)
-  return <Shell title="Eventos" refresh={refresh} footer={<Button style={s.button} onPress={() => push(ROOT + '/new')}>Crear evento</Button>}>
+  return <Shell title="Eventos" refresh={refresh} footer={!inactive && <Button style={s.button} onPress={() => push(ROOT + '/new')}>Crear evento</Button>}>
+    {inactive && <Notice>El club está inactivo. Podés consultar sus eventos.</Notice>}
     <View>
       <Input accessibilityLabel="Buscar eventos" placeholder="Buscar eventos" value={search.search}
         onChangeText={search.setSearch} style={s.search} />
@@ -62,7 +64,7 @@ function EventList({ clubId }: { clubId: string }) {
     </View>}
     {query.data && !search.searching && search.events.length === 0 && <View style={s.empty}>
       <Copy strong>{search.search.trim() ? 'Sin resultados' : 'Todavía no hay eventos'}</Copy>
-      <Copy muted>{search.search.trim() ? 'Probá otra búsqueda.' : 'Creá un evento para empezar.'}</Copy>
+      {search.search.trim() ? <Copy muted>Probá otra búsqueda.</Copy> : !inactive && <Copy muted>Creá un evento para empezar.</Copy>}
       {search.search.trim() !== '' && <Button variant="secondary" style={s.soft} onPress={() => search.setSearch('')}>Limpiar búsqueda</Button>}
     </View>}
     {search.events.map(event => <EventCard key={event.id} event={event} />)}

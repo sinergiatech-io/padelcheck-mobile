@@ -8,6 +8,25 @@ const {
 } = require(process.env.SESSION_TEST_MODULE)
 
 const player = { activity: 'PLAYER', playerId: 'p1' }
+const { accountEntry: postOnboardingEntry, clubDashboardAccessPath, completedClubChoice } = require(process.env.SESSION_TEST_MODULE)
+
+test('post-onboarding continuation requires the saved club and its completed membership', () => {
+  const club = { activity: 'CLUB', clubId: 'c1', membershipId: 'm1', initialSetupStatus: 'COMPLETED' }
+  const route = clubDashboardAccessPath(club.clubId)
+  assert.equal(route, '/club-dashboard-access/c1')
+  assert.equal(clubDashboardAccessPath('../c1'), null)
+  for (const platform of ['web', 'native']) {
+    assert.deepEqual(postOnboardingEntry(platform, [player, club], route, 'PLAYER:p1'), { choice: undefined, path: route })
+    assert.equal(acceptedReturnPath(platform, { kind: 'player' }, route), route)
+  }
+  assert.equal(completedClubChoice([player, club], 'c1').key, 'CLUB:c1:m1')
+  assert.equal(completedClubChoice([club], 'c2'), undefined)
+  assert.equal(completedClubChoice([club, club], 'c1'), undefined)
+  assert.equal(completedClubChoice([{ ...club, membershipId: null }], 'c1'), undefined)
+  for (const status of ['PENDING', 'UNKNOWN', null]) {
+    assert.equal(completedClubChoice([{ ...club, initialSetupStatus: status }], 'c1'), undefined)
+  }
+})
 
 test('only club activity may reach club management routes on both platforms', () => {
   for (const platform of ['web', 'native']) {

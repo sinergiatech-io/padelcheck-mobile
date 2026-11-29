@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { RefreshableScrollView } from '@/components/ui/refreshable-scroll-view'
 import { useAuth } from '@/context/AuthContext'
+import { ClubAccountButton } from '@/features/auth/ClubAccountButton'
 import { apiClient } from '@/lib/api-client'
 import { SessionUnverified } from '@/features/auth/SessionUnverified'
 import { StartupReady } from '@/features/startup/StartupReady'
@@ -44,7 +45,7 @@ function ConfirmDialog({ value, cancel, busy, failure }: { value: Confirmation; 
 function Shell({ title, back, children, busy = false }: { title: string; back?: () => void; children: ReactNode; busy?: boolean }) {
   const insets = useSafeAreaInsets()
   return <StartupReady><SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: '#100e16' }}><StatusBar style="light" />
-    <View style={{ flex: 1, backgroundColor: '#f5f5f5' }}><View style={[s.header, { height: back ? 56 : 48 }]}>{back && <Pressable accessibilityRole="button" accessibilityLabel="Volver" disabled={busy} onPress={back} style={s.iconButton}><Icon name="back" /></Pressable>}<Text accessibilityRole="header" className="font-inter-700" style={{ color: '#fefefe', fontSize: 20, lineHeight: 28, flex: 1 }} numberOfLines={1}>{title}</Text></View>
+    <View style={{ flex: 1, backgroundColor: '#f5f5f5' }}><View style={[s.header, { height: back ? 56 : 48 }]}>{back && <Pressable accessibilityRole="button" accessibilityLabel="Volver" disabled={busy} onPress={back} style={s.iconButton}><Icon name="back" /></Pressable>}<Text accessibilityRole="header" className="font-inter-700" style={{ color: '#fefefe', fontSize: 20, lineHeight: 28, flex: 1 }} numberOfLines={1}>{title}</Text>{!back && <ClubAccountButton />}</View>
       {children}<ClubBottomNav onDashboard={() => router.replace('/dashboard')} onClub={() => router.replace(HOME as Href)} busy={busy} bottomInset={insets.bottom} />
     </View></SafeAreaView></StartupReady>
 }
