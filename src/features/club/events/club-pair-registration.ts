@@ -6,7 +6,10 @@ import { fetchPlayerPage } from '@/features/players/use-player-search'
 
 export type Entry = {
   id: string
+  player1Id: string
   displayName: string
+  player1Name?: string
+  player2Name?: string
   status: 'CONFIRMED' | 'WAITLIST' | 'CANCELLED'
   waitlistPosition: number | null
 }
@@ -19,13 +22,56 @@ function entriesPath({ clubId, eventId, divisionId }: EntryScope) {
     '/divisions/' + encodeURIComponent(divisionId) + '/entries'
 }
 
-export function useDivisionEntries(scope: EntryScope) {
+export function useDivisionEntries(scope: EntryScope, enabled = true) {
   const { user } = useAuth()
   return useQuery({
     queryKey: ['club-division-entries', user?.userId, scope.clubId, scope.eventId, scope.divisionId],
     queryFn: ({ signal }) => apiClient.get<Entry[]>(entriesPath(scope), { signal, timeoutMs: 15000 }),
+    enabled,
     retry: false,
   })
+}
+
+async function changeClubEntry(scope: EntryScope, entryId: string, partner?: PairPlayer): Promise<EntryChangeNotice> {
+  const path = entriesPath(scope) + '/' + encodeURIComponent(entryId)
+  if (partner) {
+    await apiClient.patch<Entry>(path + '/partner', { player2Id: partner.playerId }, { timeoutMs: 15000 })
+    return { title: 'Pareja actualizada', detail: 'Se guardó el cambio de compañero.', tone: 'success' } as const
+  }
+  const result = await apiClient.delete<{ promotionResult: string | null }>(path, { timeoutMs: 15000 })
+  if (result.promotionResult === 'PROMOTED') {
+    return { title: 'Cupo liberado', detail: 'Se confirmó la primera pareja de la lista de espera.', tone: 'success' } as const
+  }
+  if (result.promotionResult === 'PLAN_ENTRY_LIMIT_EXCEEDED') {
+    return { title: 'No se pudo promover a la pareja', detail: 'La baja se guardó. El límite del plan mantiene a la pareja en espera.', tone: 'error' } as const
+  }
+  return { title: 'Inscripción cancelada', detail: 'Se actualizó el listado de parejas.', tone: 'success' } as const
+}
+
+export type EntryChangeNotice = { title: string; detail: string; tone: 'success' | 'error' | 'info' }
+
+export function useChangeClubEntry(scope: EntryScope, entry: Entry, done: (notice: EntryChangeNotice) => void) {
+  const [partner, setPartner] = useState<PairPlayer | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const pending = useRef(false)
+
+  async function submit(editing: boolean) {
+    if (pending.current || (editing && !partner)) return
+    pending.current = true
+    setBusy(true)
+    setError(null)
+    try {
+      done(await changeClubEntry(scope, entry.id, editing ? partner ?? undefined : undefined))
+    } catch (failure) {
+      setError(editing ? entryError(failure).detail : 'No pudimos cancelar la inscripción. Revisá el estado del torneo y volvé a intentar.')
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+  }
+
+  return { partner, setPartner, busy, error, submit }
 }
 
 export function usePairPlayerSearch(query: string, excludeId: string | undefined, enabled: boolean) {
@@ -67,6 +113,10 @@ export function entryError(error: unknown) {
   if (code === 'DIVISION_FULL_NO_SUBSTITUTES') return {
     title: 'La división está completa',
     detail: 'Esta división no admite suplentes.',
+  }
+  if (code === 'EVENT_REGISTRATION_DEADLINE_PASSED') return {
+    title: 'Inscripción cerrada',
+    detail: 'La fecha de cierre automático ya pasó.',
   }
   if (error instanceof ApiError && error.status === 409) return {
     title: 'No pudimos confirmar la pareja',

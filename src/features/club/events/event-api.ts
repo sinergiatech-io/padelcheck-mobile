@@ -1,5 +1,5 @@
 import { apiClient } from '@/lib/api-client'
-import type { Calendar, ClubEvent, ClubEventDetail, EventDraft, Preset, VenueOption } from './event-model'
+import type { Calendar, ClubEvent, ClubEventDetail, EventDraft, Preset, RegistrationWindow, VenueOption } from './event-model'
 
 const base = (clubId: string) => '/clubs/' + encodeURIComponent(clubId) + '/events'
 const eventPath = (clubId: string, eventId: string) => base(clubId) + '/' + encodeURIComponent(eventId)
@@ -14,8 +14,10 @@ export const clubEvents = {
   preview: (clubId: string, preset: Preset, startDate: string, endDate: string, signal?: AbortSignal) =>
     apiClient.get<Calendar>(base(clubId) + '/calendar-preview?' +
       new URLSearchParams({ preset, startDate, endDate }).toString(), { signal, timeoutMs }),
-  update: (clubId: string, eventId: string, draft: EventDraft) =>
+  update: (clubId: string, eventId: string, draft: EventDraft | RegistrationWindow) =>
     apiClient.patch<ClubEventDetail>(eventPath(clubId, eventId), draft, { timeoutMs }),
+  registrationTransition: (clubId: string, eventId: string, action: 'open' | 'close') =>
+    apiClient.post<ClubEventDetail>(eventPath(clubId, eventId) + '/' + action + '-inscription', undefined, { timeoutMs }),
   cancel: (clubId: string, eventId: string) =>
     apiClient.post<ClubEventDetail>(eventPath(clubId, eventId) + '/cancel', undefined, { timeoutMs }),
 }

@@ -6,40 +6,103 @@ import { PlayerPersonIcon } from '@/components/icons/PlayerPersonIcon'
 import { EventIcon, push, s } from './EventShell'
 import { Banner } from './division-ui'
 import { CreatePlayerForm } from './CreatePlayerForm'
-import { useCreateClubPair, useDivisionEntries, usePairPlayerSearch, type Entry, type EntryScope, type PairPlayer } from './club-pair-registration'
+import { useChangeClubEntry, useCreateClubPair, usePairPlayerSearch, type useDivisionEntries, type Entry, type EntryChangeNotice, type EntryScope, type PairPlayer } from './club-pair-registration'
 
-export function DivisionRegistration({ scope, open, admin, divisionTitle }: {
-  scope: EntryScope; open: boolean; admin: boolean; divisionTitle: string
+export function DivisionRegistration({ scope, open, admin, divisionTitle, maxPairs, substitutesAllowed, entries }: {
+  scope: EntryScope; open: boolean; admin: boolean; divisionTitle: string; maxPairs: number; substitutesAllowed: boolean
+  entries: ReturnType<typeof useDivisionEntries>
 }) {
-  const entries = useDivisionEntries(scope)
   const [showModal, setShowModal] = useState(false)
-  const [result, setResult] = useState<Entry | null>(null)
-  const active = entries.data?.filter(entry => entry.status !== 'CANCELLED')
+  const [change, setChange] = useState<{ entry: Entry; editing: boolean } | null>(null)
+  const [notice, setNotice] = useState<EntryChangeNotice | null>(null)
+  const confirmed = entries.data?.filter(entry => entry.status === 'CONFIRMED') ?? []
+  const waiting = (entries.data?.filter(entry => entry.status === 'WAITLIST') ?? [])
+    .sort((a, b) => (a.waitlistPosition ?? 0) - (b.waitlistPosition ?? 0))
+  const full = !!entries.data && confirmed.length >= maxPairs
+
+  function done(result: EntryChangeNotice) {
+    setNotice(result)
+    setChange(null)
+    void entries.refetch()
+  }
+
+  function pairs(list: Entry[]) {
+    return <View className="gap-2">
+      {list.map((entry, index) => <View key={entry.id} className="gap-3 rounded-2xl border border-[#dedde0] bg-white p-4">
+        <Text className="font-inter-600 text-[#787e13]">#{entry.waitlistPosition ?? index + 1}</Text>
+        <View className="flex-row gap-2">
+          {(entry.player1Name && entry.player2Name ? [entry.player1Name, entry.player2Name] : [entry.displayName]).map((name, slot) =>
+            <View key={slot} className="flex-1 flex-row items-center gap-2">
+              <View className="h-10 w-10 items-center justify-center rounded-full bg-[#f8f8e5]"><EventIcon name="pairPlayer" /></View>
+              <Text className="flex-1 font-inter-600 text-sm text-dark-900">{name}</Text>
+            </View>)}
+        </View>
+        <View className="flex-row gap-2">
+          <Button variant="secondary" style={[s.danger, s.flex]} onPress={() => setChange({ entry, editing: false })}>Eliminar</Button>
+          <Button variant="secondary" style={[s.soft, s.flex]} onPress={() => setChange({ entry, editing: true })}>Editar</Button>
+        </View>
+      </View>)}
+    </View>
+  }
 
   return <View className="gap-3">
-    <Text accessibilityRole="header" className="font-inter-600 text-base text-dark-900">Inscripciones</Text>
-    {result && (result.status === 'WAITLIST'
-      ? <Banner tone="info" title="Pareja en lista de espera">La pareja quedó como suplente.</Banner>
-      : <Banner tone="success" title="Pareja confirmada">La pareja ya está inscripta en esta división.</Banner>)}
+    {!open && <Banner tone="info" title="Inscripción cerrada">Podés editar o cancelar parejas hasta generar zonas.</Banner>}
+    {open && full && <Banner tone="info" title={substitutesAllowed ? 'Lista de espera' : 'Cupo completo'}>
+      {substitutesAllowed ? 'Las nuevas altas van a lista de espera.' : 'Esta categoría no admite suplentes.'}
+    </Banner>}
+    {notice && <Banner tone={notice.tone} title={notice.title}>{notice.detail}</Banner>}
+    <View className="flex-row items-center justify-between gap-2">
+      <Text accessibilityRole="header" className="font-inter-600 text-sm text-dark-900">
+        {entries.data ? 'Parejas confirmadas: ' + confirmed.length + ' / ' + maxPairs : 'Inscripciones'}
+      </Text>
+      {open && (!full || substitutesAllowed) && <Button style={s.button} onPress={() => {
+        setNotice(null)
+        setShowModal(true)
+      }}>{full ? '+ Suplente' : 'Inscribir'}</Button>}
+    </View>
     {entries.isPending && <Text accessibilityLiveRegion="polite" className="font-sans">Cargando inscripciones…</Text>}
-    {entries.isError && <>
-      <Banner tone="error" title="No pudimos cargar las inscripciones" />
+    {entries.isError && <Banner tone="error" title="No pudimos cargar las inscripciones">
       <Button variant="secondary" style={s.soft} onPress={() => void entries.refetch()}>Reintentar</Button>
-    </>}
-    {active?.length === 0 && <Text className="font-sans text-[#605e64]">Todavía no hay parejas inscriptas.</Text>}
-    {!!active?.length && <View className="gap-2 rounded-lg border border-[#e7e7e8] bg-white p-3">
-      {active.map(entry => <View key={entry.id} className="flex-row flex-wrap items-center justify-between gap-2">
-        <Text className="font-inter-600 text-dark-900">{entry.displayName}</Text>
-        <Text className="font-sans text-[#605e64]">{entry.status === 'WAITLIST' ? 'Lista de espera · ' + entry.waitlistPosition : 'Confirmada'}</Text>
-      </View>)}
-    </View>}
-    {open && <Button style={s.button} onPress={() => { setResult(null); setShowModal(true) }}>Nueva inscripción</Button>}
-    {showModal && <RegistrationDialog scope={scope} admin={admin && open} divisionTitle={divisionTitle} close={() => setShowModal(false)} done={entry => {
-      setResult(entry)
-      setShowModal(false)
-      void entries.refetch()
-    }} />}
+    </Banner>}
+    {entries.data && !confirmed.length && !waiting.length &&
+      <Text className="font-sans text-[#605e64]">Todavía no hay parejas inscriptas.</Text>}
+    {!!confirmed.length && pairs(confirmed)}
+    {!!waiting.length && <><Text accessibilityRole="header" className="font-inter-600 text-sm">Lista de espera</Text>{pairs(waiting)}</>}
+    {showModal && <RegistrationDialog scope={scope} admin={admin && open} divisionTitle={divisionTitle} close={() => setShowModal(false)}
+      done={entry => {
+        setShowModal(false)
+        done(entry.status === 'WAITLIST'
+          ? { tone: 'info', title: 'Pareja en lista de espera', detail: 'La pareja quedó como suplente.' }
+          : { tone: 'success', title: 'Pareja confirmada', detail: 'La pareja ya está inscripta en esta división.' })
+      }} />}
+    {change && <ChangeEntryDialog scope={scope} {...change} close={() => setChange(null)} done={done} />}
   </View>
+}
+
+function ChangeEntryDialog({ scope, entry, editing, close, done }: {
+  scope: EntryScope; entry: Entry; editing: boolean; close: () => void; done: (notice: EntryChangeNotice) => void
+}) {
+  const insets = useSafeAreaInsets()
+  const { partner, setPartner, busy, error, submit } = useChangeClubEntry(scope, entry, done)
+  return <Modal transparent animationType="fade" onRequestClose={() => { if (!busy) close() }}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      className="flex-1 items-center justify-center bg-black/40 px-3.5"
+      style={{ paddingTop: Math.max(insets.top, 12), paddingBottom: Math.max(insets.bottom, 12) }}>
+      <View style={s.dialog} className="shrink" accessibilityViewIsModal>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.dialogContent}>
+          <Text accessibilityRole="header" className="font-inter-600 text-base">{editing ? 'Cambiar compañero' : '¿Eliminar inscripción?'}</Text>
+          <Text className="font-sans text-[#605e64]">{entry.displayName}</Text>
+          {editing && <PlayerSlot number={2} player={partner} excludeId={entry.player1Id} disabled={busy} select={setPartner} />}
+          {error && <Banner tone="error" title={error} />}
+          <View style={s.row}>
+            <Button variant="secondary" style={[s.soft, s.flex]} disabled={busy} onPress={close}>Volver</Button>
+            <Button variant={editing ? 'primary' : 'secondary'} style={[editing ? s.button : s.danger, s.flex]} loading={busy}
+              disabled={editing && !partner} onPress={() => void submit(editing)}>{editing ? 'Guardar' : 'Eliminar'}</Button>
+          </View>
+        </ScrollView>
+      </View>
+    </KeyboardAvoidingView>
+  </Modal>
 }
 
 function RegistrationDialog({ scope, admin, divisionTitle, close, done }: {

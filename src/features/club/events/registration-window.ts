@@ -1,0 +1,86 @@
+import { useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { ApiError } from '@/lib/api-client'
+import { clubEvents } from './event-api'
+import type { ClubEventDetail, RegistrationWindow } from './event-model'
+import { detailKey, listKey } from './use-club-events'
+import { divisionsKey } from './use-divisions'
+
+const argentinaOffset = '-03:00'
+const argentinaDateTime = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit',
+  day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
+
+export function registrationLocal(value?: string | null) {
+  return value ? argentinaDateTime.format(new Date(value)).replace(' ', 'T') : ''
+}
+
+function toInstant(value: string, original?: string | null) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) || value.startsWith('0000')) return null
+  if (original && registrationLocal(original) === value) return original
+  const date = new Date(value + ':00' + argentinaOffset)
+  return Number.isFinite(date.getTime()) && registrationLocal(date.toISOString()) === value ? date.toISOString() : null
+}
+
+export function useRegistrationWindow(event: ClubEventDetail) {
+  const [start, setStart] = useState(() => registrationLocal(event.registrationOpenAt))
+  const [end, setEnd] = useState(() => registrationLocal(event.registrationCloseAt))
+  const [fee, setFee] = useState(() => String(event.entryFee ?? 0))
+  const [mode, setMode] = useState<RegistrationWindow['registrationCloseMode']>(event.registrationCloseMode ?? 'MANUAL')
+  const registrationOpenAt = toInstant(start, event.registrationOpenAt)
+  const registrationCloseAt = toInstant(end, event.registrationCloseAt)
+  const trimmedFee = fee.trim().replace(',', '.')
+  const window = registrationOpenAt && registrationCloseAt &&
+      Date.parse(registrationOpenAt) < Date.parse(registrationCloseAt) && /^\d{1,8}(\.\d{1,2})?$/.test(trimmedFee)
+    ? { registrationOpenAt, registrationCloseAt, registrationCloseMode: mode, entryFee: Number(trimmedFee) }
+    : null
+
+  return { start, setStart, end, setEnd, fee, setFee, mode, setMode, window }
+}
+
+type EventChange = 'open' | 'close' | RegistrationWindow
+
+export function useRegistrationActions(clubId: string, eventId: string) {
+  const cache = useQueryClient()
+  const pending = useRef(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function apply(action: EventChange) {
+    if (pending.current) return false
+    pending.current = true
+    setBusy(true)
+    setError(null)
+    try {
+      const saved = typeof action === 'string'
+        ? await clubEvents.registrationTransition(clubId, eventId, action)
+        : await clubEvents.update(clubId, eventId, action)
+      await cache.cancelQueries({ queryKey: detailKey(clubId, eventId) })
+      cache.setQueryData(detailKey(clubId, eventId), saved)
+      void cache.invalidateQueries({ queryKey: listKey(clubId) })
+      void cache.invalidateQueries({ queryKey: divisionsKey(clubId, eventId) })
+      return true
+    } catch (failure) {
+      const code = failure instanceof ApiError ? failure.code : undefined
+      const messages: Record<string, string> = {
+        EVENT_REGISTRATION_WINDOW_MISSING: 'Configurá el inicio y el cierre antes de abrir la inscripción.',
+        EVENT_REGISTRATION_WINDOW_NOT_STARTED: 'La fecha de inicio todavía no llegó. Podés editar la ventana.',
+        EVENT_REGISTRATION_WINDOW_EXPIRED: 'La ventana ya terminó. Actualizá la fecha de cierre.',
+        EVENT_REGISTRATION_DEADLINE_PASSED: 'La fecha de cierre automático ya pasó. Actualizá el evento.',
+        EVENT_REGISTRATION_START_IN_FUTURE: 'La inscripción ya está abierta. Elegí un inicio anterior o igual a la hora actual.',
+        EVENT_REGISTRATION_CLOSE_NOT_IN_FUTURE: 'Elegí una fecha futura para el cierre automático.',
+      }
+      setError((code && messages[code]) || 'No pudimos guardar el cambio. Revisá el estado del evento y volvé a intentar.')
+      if (failure instanceof ApiError && failure.status === 409) {
+        void cache.invalidateQueries({ queryKey: detailKey(clubId, eventId) })
+      }
+      return false
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+  }
+
+  return { apply, busy, error, clearError: () => setError(null) }
+}
