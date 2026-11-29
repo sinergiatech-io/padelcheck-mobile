@@ -16,6 +16,11 @@ export function useEventDetail(clubId: string, eventId: string) {
     ...queryOptions,
     queryKey: detailKey(clubId, eventId),
     queryFn: ({ signal }) => clubEvents.detail(clubId, eventId, signal),
+    refetchInterval: ({ state: { data } }) => {
+      if (data?.status !== 'INSCRIPTION_OPEN' || data.registrationCloseMode !== 'AUTOMATIC' || !data.registrationCloseAt) return false
+      const remaining = Date.parse(data.registrationCloseAt) - Date.now()
+      return Number.isFinite(remaining) ? Math.min(60_000, Math.max(5_000, remaining)) : false
+    },
   })
 }
 

@@ -38,11 +38,21 @@ export type ClubEvent = {
 }
 
 export type ClubEventDetail = ClubEvent & {
+  registrationOpenAt?: string | null
+  registrationCloseAt?: string | null
+  registrationCloseMode?: RegistrationWindow['registrationCloseMode'] | null
   playCalendarPreset: Preset | null
   playCalendarStatus: CalendarStatus
   playCalendarDays: PlayDay[]
   courtIds: string[]
   schedulingMode?: 'AUTO' | 'MANUAL' | null
+}
+
+export type RegistrationWindow = {
+  registrationOpenAt: string
+  registrationCloseAt: string
+  registrationCloseMode: 'MANUAL' | 'AUTOMATIC'
+  entryFee: number
 }
 
 export type EventDraft = {

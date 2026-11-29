@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { ActivityIndicator, BackHandler, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Redirect, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -11,6 +11,7 @@ import { SearchFieldIcon } from '@/components/icons/SearchFieldIcon'
 import { SessionUnverified } from '@/features/auth/SessionUnverified'
 import { hubNotice, statusBackground } from './hub-model'
 import { clubEvents } from './event-api'
+import { EventRegistrationControls } from './EventRegistrationControls'
 import {
   availableInfrastructure, customNotice, eventDates, eventPrice, isCancellable, presets, statusLabels, toggleChoice, toggleVenue,
   validEventDates, validInfrastructure, venueLocation, type ClubEvent, type ClubEventDetail, type EventDraft,
@@ -136,6 +137,8 @@ function EventHub({ clubId, event, loadError, refresh }: {
 }) {
   const cache = useQueryClient()
   const insets = useSafeAreaInsets()
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
+  const categoriesOffset = useRef(0)
   const [sheet, setSheet] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -165,7 +168,7 @@ function EventHub({ clubId, event, loadError, refresh }: {
     }
   }
 
-  return <Shell title="Gestión del evento" hub back={() => replace(ROOT)} refresh={refresh}
+  return <Shell title="Gestión del evento" hub back={() => replace(ROOT)} refresh={refresh} scrollRef={scroll}
     headerAction={cancellable && <Pressable accessibilityRole="button" accessibilityLabel="Acciones del evento"
       accessibilityState={{ expanded: sheet }} onPress={() => setSheet(true)} style={s.more}>
       <EventIcon name="hubMenu" />
@@ -178,7 +181,11 @@ function EventHub({ clubId, event, loadError, refresh }: {
         <Copy small muted>{notice.detail}</Copy></View>
     </View>}
     {event.schedulingMode && <Copy muted>Programación {event.schedulingMode === 'AUTO' ? 'automática' : 'manual'}</Copy>}
-    <DivisionsSection clubId={clubId} event={event} />
+    <EventRegistrationControls key={clubId + '/' + event.id} clubId={clubId} event={event}
+      manage={() => scroll.current?.scrollTo({ y: categoriesOffset.current })} />
+    <View onLayout={({ nativeEvent }) => { categoriesOffset.current = nativeEvent.layout.y }}>
+      <DivisionsSection clubId={clubId} event={event} />
+    </View>
     <Modal visible={sheet || confirm} transparent animationType="fade" onRequestClose={() => {
       if (!busy) { setConfirm(false); setSheet(false) }
     }}>
@@ -190,7 +197,6 @@ function EventHub({ clubId, event, loadError, refresh }: {
           <ScrollView bounces={false}>
             {editable && <>
               {event.divisionCount === 0 && <>
-                <EventAction icon="menuOpen" label="Abrir inscripción" detail="Requiere al menos una categoría" />
                 <EventAction icon="menuPublish" label="Publicar" detail="Requiere al menos una categoría" />
               </>}
               <EventAction icon="menuEdit" label="Editar evento" detail="Nombre, sede y fechas" onPress={() => {

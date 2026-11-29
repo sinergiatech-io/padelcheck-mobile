@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { router, type Href } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -53,9 +53,10 @@ export function Copy({ children, strong = false, small = false, muted = false }:
   return <Text className={strong ? 'font-inter-600' : 'font-sans'}
     style={[s.copy, strong && s.strong, small && s.small, muted && s.muted]}>{children}</Text>
 }
-export function Shell({ title, children, footer, back, headerAction, hub = false, wizard = false, refresh }: {
+export function Shell({ title, children, footer, back, headerAction, hub = false, wizard = false, refresh, scrollRef }: {
   title: string; children: ReactNode; footer?: ReactNode; back?: () => void; headerAction?: ReactNode; hub?: boolean; wizard?: boolean
   refresh?: { refreshing: boolean; onRefresh: () => void }
+  scrollRef?: ComponentProps<typeof ScrollView>['ref']
 }) {
   const insets = useSafeAreaInsets()
   const { user } = useAuth()
@@ -69,9 +70,9 @@ export function Shell({ title, children, footer, back, headerAction, hub = false
         {headerAction}
         {!back && initials !== '' && <View style={s.avatar}><Copy small>{initials}</Copy></View>}
       </View>
-      {refresh ? <RefreshableScrollView style={s.scroll} contentContainerStyle={contentStyle} alwaysBounceVertical
+      {refresh ? <RefreshableScrollView ref={scrollRef} style={s.scroll} contentContainerStyle={contentStyle} alwaysBounceVertical
         keyboardShouldPersistTaps="handled" refreshing={refresh.refreshing} onRefresh={refresh.onRefresh}>{children}</RefreshableScrollView>
-        : <ScrollView style={s.scroll} contentContainerStyle={contentStyle} keyboardShouldPersistTaps="handled">{children}</ScrollView>}
+        : <ScrollView ref={scrollRef} style={s.scroll} contentContainerStyle={contentStyle} keyboardShouldPersistTaps="handled">{children}</ScrollView>}
       {footer && <View style={[s.footer, wizard && { paddingBottom: Math.max(24, insets.bottom) }]}>{footer}</View>}
       {!wizard && <ClubBottomNav selectedLabel="Eventos" onDashboard={() => replace('/dashboard')}
         onClub={() => replace('/club/settings')} bottomInset={insets.bottom} />}
