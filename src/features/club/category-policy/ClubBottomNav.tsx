@@ -14,6 +14,8 @@ import { ROUTES } from '@/lib/constants'
 import { venueIcons } from '../venues/venue-icons'
 
 const icons = { dashboard: venueIcons.navDashboard, events: venueIcons.navEvents, players: venueIcons.navPlayers, club: venueIcons.navClub }
+const dashboardActive = Image.resolveAssetSource(require('@/assets/club-dashboard/nav-dashboard.svg'))?.uri
+const clubInactiveForDashboard = Image.resolveAssetSource(require('@/assets/club-dashboard/nav-club.svg'))?.uri
 const eventsActive = Image.resolveAssetSource(require('@/assets/club-events/nav-events-active.svg'))?.uri
 const clubInactiveForEvents = Image.resolveAssetSource(require('@/assets/club-events/nav-club.svg'))?.uri
 const playersActive = Image.resolveAssetSource(require('@/assets/player-profile/nav-players-active.svg'))?.uri
@@ -39,10 +41,10 @@ interface ClubBottomNavProps {
 /** Explicit dp measurements match the 64px Figma bar, independently of NativeWind rem. */
 export function ClubBottomNav({ onDashboard, onClub, onEvents, onPlayers, bottomInset, busy, selectedLabel = 'Mi Club' }: ClubBottomNavProps) {
   const items = [
-    { label: 'Dashboard', icon: selectedLabel === 'Dashboard' ? venueIcons.navDashboardActive : icons.dashboard, onPress: onDashboard },
+    { label: 'Dashboard', icon: icons.dashboard, uri: selectedLabel === 'Dashboard' ? dashboardActive : undefined, onPress: onDashboard },
     { label: 'Eventos', icon: icons.events, uri: selectedLabel === 'Eventos' ? eventsActive : undefined, onPress: onEvents ?? (() => router.replace('/club/events' as Href)) },
     { label: 'Jugadores', icon: icons.players, uri: selectedLabel === 'Jugadores' ? playersActive : undefined, onPress: onPlayers ?? (() => router.replace('/club/players')) },
-    { label: 'Mi Club', icon: icons.club, uri: selectedLabel === 'Eventos' ? clubInactiveForEvents : selectedLabel === 'Jugadores' ? clubInactive : undefined, onPress: onClub },
+    { label: 'Mi Club', icon: icons.club, uri: selectedLabel === 'Dashboard' ? clubInactiveForDashboard : selectedLabel === 'Eventos' ? clubInactiveForEvents : selectedLabel === 'Jugadores' ? clubInactive : undefined, onPress: onClub },
   ]
   return (
     <View style={{ paddingBottom: bottomInset, backgroundColor: '#120F18' }}>

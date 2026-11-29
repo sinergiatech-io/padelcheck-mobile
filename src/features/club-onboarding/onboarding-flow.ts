@@ -39,6 +39,7 @@ export interface FlowState {
   checkoutOpened: boolean
   club: { name: string; location: CatalogLocation | null; legacyText: string | null } | null
   completedPlan: string | null
+  completedClubId?: string
 }
 
 export function initialFlowState(): FlowState {
@@ -291,14 +292,14 @@ export class ClubOnboardingFlow {
     if (venueHasErrors(venueErrors) || !location || !sessionId) return
     await this.run('venue', async () => {
       try {
-        await this.deps.api.post('/onboarding/clubs/complete', venueRequest(sessionId, draft, location))
-        let completedPlan = 'FREE'
+        const completion = await this.deps.api.post<{ clubId: string; subscriptionPlanCode: string; subscriptionStatus: string }>('/onboarding/clubs/complete', venueRequest(sessionId, draft, location))
+        let completedPlan = completion?.subscriptionStatus === 'ACTIVE' ? completion.subscriptionPlanCode : 'FREE'
         try {
           const resume = await this.readResume(false, sessionId)
           completedPlan = resume.subscriptionStatus === 'ACTIVE' && resume.subscriptionPlanCode ? resume.subscriptionPlanCode : 'FREE'
         } catch { /* FREE is the safe label when the confirmation read fails */ }
         await this.forget()
-        this.set({ view: 'done', completedPlan })
+        this.set({ view: 'done', completedPlan, completedClubId: completion?.clubId })
       } catch (error) {
         const status = statusOf(error)
         this.set({ notice: status === 400 ? 'Revisá los datos de la sede y las canchas.' : 'No pudimos guardar tu sede. Intentá de nuevo.' })

@@ -37,8 +37,8 @@ function AppTabs({ mode }: { mode: 'player' | 'club' }) {
     <Tabs
       tabBar={mode === 'club' ? () => (
         <ClubBottomNav bottomInset={insets.bottom} selectedLabel="Dashboard"
-          onDashboard={() => undefined} onEvents={() => router.push('/club/events')}
-          onPlayers={() => router.push('/club/players')} onClub={() => router.push('/club/settings')} />
+          onDashboard={() => undefined} onEvents={() => router.replace('/club/events')}
+          onPlayers={() => router.replace('/club/players')} onClub={() => router.replace('/club/settings')} />
       ) : undefined}
       screenOptions={{
         headerShown: false,

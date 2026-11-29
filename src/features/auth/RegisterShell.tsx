@@ -9,10 +9,10 @@ import { infoXml, successXml, errorXml, warningXml } from './register-icons'
 const tones = { info: 'border-[#C2D8FC] bg-[#EBF3FE]', success: 'border-[#BAEDCD] bg-[#E9F9EF]', error: 'border-[#FAC5C5] bg-[#FDECEC]', warning: 'border-[#FCE1B3] bg-[#FEF5E7]' }
 export type BannerTone = keyof typeof tones
 
-export function Banner({ title, detail, tone = 'error' }: { title: string; detail: string; tone?: BannerTone }) {
-  return <View accessibilityRole="alert" className={`flex-row items-center gap-[12px] rounded-[8px] border p-[12px] ${tones[tone]}`}>
-    <View className="h-[24px] w-[24px] items-center justify-center"><SvgXml xml={{ info: infoXml, success: successXml, error: errorXml, warning: warningXml }[tone]} /></View>
-    <View className="min-w-0 flex-1"><Text className="font-inter-600 text-[14px] leading-[20px] text-[#120F18]">{title}</Text><Text className="mt-[2px] font-sans text-[12px] leading-[16px] text-[#605E64]">{detail}</Text></View>
+export function Banner({ title, detail, tone = 'error', icon }: { title: string; detail?: string; tone?: BannerTone; icon?: ReactNode }) {
+  return <View accessibilityRole={tone === 'error' ? 'alert' : undefined} accessibilityLiveRegion="polite" className={`flex-row items-center gap-[12px] rounded-[8px] border px-[12px] ${icon ? tone === 'warning' ? 'min-h-[62px] py-[11px]' : 'py-[11px]' : 'py-[12px]'} ${tones[tone]}`}>
+    <View className="h-[24px] w-[24px] items-center justify-center">{icon ?? <SvgXml xml={{ info: infoXml, success: successXml, error: errorXml, warning: warningXml }[tone]} />}</View>
+    <View className="min-w-0 flex-1"><Text className="font-inter-600 text-[14px] leading-[20px] text-[#120F18]">{title}</Text>{detail && <Text className="mt-[2px] font-sans text-[12px] leading-[16px] text-[#605E64]">{detail}</Text>}</View>
   </View>
 }
 

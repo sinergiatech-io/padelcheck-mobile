@@ -5,6 +5,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StatusBar } from 'expo-status-bar'
 import { SvgUri, SvgXml } from 'react-native-svg'
 import { useAuth } from '@/context/AuthContext'
+import { ClubAccountButton } from '@/features/auth/ClubAccountButton'
 import { Button } from '@/components/ui/button'
 import { RefreshableScrollView } from '@/components/ui/refreshable-scroll-view'
 import { StartupReady } from '@/features/startup/StartupReady'
@@ -68,7 +69,7 @@ export function Shell({ title, children, footer, back, headerAction, hub = false
         {back && <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={back} style={s.iconButton}><Icon name="back" /></Pressable>}
         <Text accessibilityRole="header" className="font-inter-700" numberOfLines={1} style={s.heading}>{title}</Text>
         {headerAction}
-        {!back && initials !== '' && <View style={s.avatar}><Copy small>{initials}</Copy></View>}
+        {!back && (title === 'Eventos' ? <ClubAccountButton /> : initials !== '' && <View style={s.avatar}><Copy small>{initials}</Copy></View>)}
       </View>
       {refresh ? <RefreshableScrollView ref={scrollRef} style={s.scroll} contentContainerStyle={contentStyle} alwaysBounceVertical
         keyboardShouldPersistTaps="handled" refreshing={refresh.refreshing} onRefresh={refresh.onRefresh}>{children}</RefreshableScrollView>
