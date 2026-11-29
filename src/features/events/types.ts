@@ -137,3 +137,19 @@ export type Event = {
   priceLabel: string
   categories: EventCategory[]
 }
+
+export type PlayerEventCategory = Pick<EventCategory, 'id' | 'name' | 'playerCount' | 'canEnroll'>
+
+export type PlayerEventDetail = {
+  id: string
+  title: string
+  club: string
+  status: EventStatus
+  startDate: string
+  endDate: string
+  locations: { locality: string | null; province: string | null }[]
+  entryFee: number | null
+  automaticRegistrationDeadline: string | null
+  categoryCount: number
+  categories: PlayerEventCategory[]
+}

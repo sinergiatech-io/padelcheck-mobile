@@ -1,37 +1,27 @@
 import { Redirect, useLocalSearchParams } from 'expo-router'
-import { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
-import { eventsMockService } from '@/features/events/api/events.mock'
-import { eventCategoryTabPath } from '@/features/events/category-routes'
+import { useDiscoveredEvent } from '../api/events.api'
+import { eventCategoryOpenEnrollmentPath, eventCategoryTabPath } from '../category-routes'
 
 type LegacyTabRedirectProps = {
   tab: 'inscripciones' | 'clasificatoria' | 'cuadros'
+  openEnrollment?: boolean
 }
 
-export function LegacyTabRedirect({ tab }: LegacyTabRedirectProps) {
+export function LegacyTabRedirect({ tab, openEnrollment = false }: LegacyTabRedirectProps) {
   const { eventId } = useLocalSearchParams<{ eventId: string }>()
-  const [target, setTarget] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!eventId) return
-    eventsMockService.getEvent(eventId).then((event) => {
-      const categoryId = event?.categories[0]?.id
-      if (!event || !categoryId) {
-        setTarget(`/events/${eventId}`)
-        return
-      }
-      setTarget(eventCategoryTabPath(event.id, categoryId, tab))
-    })
-  }, [eventId, tab])
-
+  const query = useDiscoveredEvent(eventId)
   if (!eventId) return null
-  if (!target) {
+  if (query.isPending) {
     return (
       <View className="flex-1 bg-background p-4">
         <Text className="font-sans text-body-sm text-dark-700">Cargando…</Text>
       </View>
     )
   }
-
-  return <Redirect href={target} />
+  const category = query.data?.categories[0]
+  if (!category) return <Redirect href={`/events/${eventId}`} />
+  return <Redirect href={openEnrollment
+    ? eventCategoryOpenEnrollmentPath(eventId, category.id)
+    : eventCategoryTabPath(eventId, category.id, tab)} />
 }

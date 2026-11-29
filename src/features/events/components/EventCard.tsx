@@ -5,9 +5,11 @@ import {
   ArrowForwardIcon,
   CalendarTodayIcon,
   LocationOnIcon,
+  MoneyIcon,
 } from '@/components/icons/TournamentCardIcons'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
 import type { Event } from '../types'
 
 const PRIMARY_600 = '#B4BA2F'
@@ -29,7 +31,13 @@ function badgeLabel(status: Event['status']) {
   return 'Borrador'
 }
 
-type CardEvent = Pick<Event, 'id' | 'title' | 'club' | 'status' | 'locationName' | 'dateLabel'>
+type CardEvent = Pick<Event, 'id' | 'title' | 'club' | 'status' | 'locationName' | 'dateLabel'> & { priceLabel?: string }
+
+const detailBadgeStyles: Partial<Record<Event['status'], string>> = {
+  INSCRIPTION_CLOSED: 'border-transparent bg-[#f7ad36]',
+  IN_PROGRESS: 'border-transparent bg-[#6298f8]',
+  FINISHED: 'border-transparent bg-[#e0dfe0]',
+}
 
 export function EventCard({ event, detail = false }: { event: CardEvent; detail?: boolean }) {
   const color = detail ? '#C9CF38' : '#605E64'
@@ -46,21 +54,21 @@ export function EventCard({ event, detail = false }: { event: CardEvent; detail?
         <View className="absolute right-2.5 top-3" pointerEvents="box-none">
           <Badge
             variant={badgeVariant(event.status)}
-            className="rounded-lg px-2 py-1"
-            textClassName="font-sans"
+            className={cn('rounded-lg px-2', detail ? 'py-[3px]' : 'py-1', detail && detailBadgeStyles[event.status])}
+            textClassName={cn('font-sans', detail && 'text-[12px] leading-4', detail && detailBadgeStyles[event.status] && 'text-dark-900')}
           >
-            {badgeLabel(event.status)}
+            {detail && event.status === 'INSCRIPTION_CLOSED' ? 'Inscripciones cerradas' : badgeLabel(event.status)}
           </Badge>
         </View>
       </View>
       <CardContent className="p-0">
         <View className={detail ? 'gap-2 px-4 py-4' : 'px-4 pt-3'}>
-          <Text className="font-inter-700 text-base leading-7 text-dark-900">{event.title}</Text>
+          <Text className={detail ? 'font-inter-600 text-base leading-6 text-dark-900' : 'font-inter-700 text-base leading-7 text-dark-900'}>{event.title}</Text>
           {!detail && <Text className="font-inter-500 text-body-sm leading-6 text-[#605e64]">{event.club}</Text>}
           <View className={detail ? 'gap-3' : 'pb-2'}>
             {(detail || !!event.locationName) && <View className="flex-row items-start gap-2">
               <LocationOnIcon size={24} color={color} />
-              <Text className={`flex-1 font-inter-500 leading-6 text-[#605e64] ${detail ? 'text-body-sm' : 'text-caption'}`}>
+              <Text className={`flex-1 font-inter-500 text-[#605e64] ${detail ? 'max-w-[279px] text-body-sm leading-5' : 'text-caption leading-6'}`}>
                 {detail ? [event.club, event.locationName].filter(Boolean).join(' - ') : event.locationName}
               </Text>
             </View>}
@@ -68,6 +76,12 @@ export function EventCard({ event, detail = false }: { event: CardEvent; detail?
               <CalendarTodayIcon size={24} color={color} />
               <Text className={`flex-1 font-inter-500 leading-6 text-[#605e64] ${detail ? 'text-body-sm' : 'text-caption'}`}>{event.dateLabel}</Text>
             </View>
+            {detail && event.priceLabel && (
+              <View className="min-h-6 flex-row items-center gap-2">
+                <MoneyIcon size={24} color={color} />
+                <Text className="flex-1 font-inter-500 text-body-sm leading-5 text-[#605e64]">{event.priceLabel}</Text>
+              </View>
+            )}
           </View>
         </View>
         {!detail && <View className="flex-row items-center justify-between px-4 py-2">

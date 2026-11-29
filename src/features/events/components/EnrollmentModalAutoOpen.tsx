@@ -1,15 +1,13 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef } from 'react'
-import { eventCategoryTabPath } from '@/features/events/category-routes'
 import { useEnrollmentModal } from '@/features/events/context/EnrollmentModalContext'
 
 type EnrollmentModalAutoOpenProps = {
-  eventId: string
-  categoryId: string
+  allowed: boolean
 }
 
 /** Abre el modal de inscripción cuando la ruta trae ?openEnrollment=1 (p. ej. desde la card del evento). */
-export function EnrollmentModalAutoOpen({ eventId, categoryId }: EnrollmentModalAutoOpenProps) {
+export function EnrollmentModalAutoOpen({ allowed }: EnrollmentModalAutoOpenProps) {
   const { openEnrollment } = useLocalSearchParams<{ openEnrollment?: string }>()
   const { openCreate } = useEnrollmentModal()
   const router = useRouter()
@@ -23,9 +21,9 @@ export function EnrollmentModalAutoOpen({ eventId, categoryId }: EnrollmentModal
     if (handledRef.current) return
     handledRef.current = true
 
-    openCreate()
-    router.replace(eventCategoryTabPath(eventId, categoryId, 'inscripciones'))
-  }, [openEnrollment, eventId, categoryId, openCreate, router])
+    if (allowed) openCreate()
+    router.setParams({ openEnrollment: '' })
+  }, [allowed, openEnrollment, openCreate, router])
 
   return null
 }

@@ -3,7 +3,7 @@ import { queryOptions, skipToken, useQuery, useQueryClient } from '@tanstack/rea
 import { useAuth } from '@/context/AuthContext'
 import type { ResolvedLocation } from '@/features/auth/registration-location'
 import { ApiError, apiClient } from '@/lib/api-client'
-import type { EnrollablePlayer, EventCategory, EventStatus, Registration, RegistrationPlayer } from '../types'
+import type { EnrollablePlayer, EventCategory, EventStatus, PlayerEventCategory, PlayerEventDetail, Registration, RegistrationPlayer } from '../types'
 
 export interface EventsApi {
   listLocations(): Promise<import('../types').Location[]>
@@ -139,14 +139,73 @@ export function useNearbyEvents(account: string | undefined, zone: ResolvedLocat
   }
 }
 
+export function isEventUnavailable(error: unknown) {
+  return error instanceof ApiError && [400, 404].includes(error.status)
+}
+
 export function useDiscoveredEvent(id?: string) {
   const { user } = useAuth()
-  return useQuery({
+  const query = useQuery({
     queryKey: ['discovered-event', user?.userId, id],
     queryFn: user && id ? ({ signal }) =>
-      apiClient.get<EventSummary>(path + '/' + encodeURIComponent(id), { signal, timeoutMs }) : skipToken,
+      apiClient.get<PlayerEventDetail>(path + '/' + encodeURIComponent(id), { signal, timeoutMs }) : skipToken,
+    staleTime: 5000,
     retry: false,
   })
+  const deadline = query.data?.status === 'INSCRIPTION_OPEN' && query.data.automaticRegistrationDeadline
+  const [, setElapsed] = useState(0)
+  useEffect(() => {
+    if (!deadline) return
+    let timer: ReturnType<typeof setTimeout>
+    const schedule = () => {
+      const remaining = Date.parse(deadline) - Date.now()
+      if (remaining > 0) timer = setTimeout(schedule, Math.min(remaining, 2_147_483_647))
+      else setElapsed(Date.now())
+    }
+    schedule()
+    return () => clearTimeout(timer)
+  }, [deadline])
+
+  const denied = accessError(query.error) || isEventUnavailable(query.error)
+  const data = denied ? undefined : query.data
+  if (data && deadline && Date.now() >= Date.parse(deadline)) {
+    const closed: PlayerEventDetail = {
+      ...data,
+      status: 'INSCRIPTION_CLOSED',
+      categories: data.categories.map(category => ({ ...category, canEnroll: false })),
+    }
+    return { ...query, data: closed }
+  }
+  return { ...query, data }
+}
+
+export function canOpenEventEnrollment(event: PlayerEventDetail, category: PlayerEventCategory) {
+  return event.status === 'INSCRIPTION_OPEN' && category.canEnroll
+    && (!event.automaticRegistrationDeadline || Date.now() < Date.parse(event.automaticRegistrationDeadline))
+}
+
+const detailDateFormat = new Intl.DateTimeFormat('es-AR', {
+  day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+})
+const feeFormat = new Intl.NumberFormat('es-AR', {
+  style: 'currency', currency: 'ARS', minimumFractionDigits: 0, maximumFractionDigits: 2,
+})
+
+export function eventDetailDisplay(event: PlayerEventDetail) {
+  const start = new Date(event.startDate)
+  const end = new Date(event.endDate)
+  const sameMonth = start.getUTCFullYear() === end.getUTCFullYear() && start.getUTCMonth() === end.getUTCMonth()
+  let dateLabel = detailDateFormat.format(end)
+  if (event.startDate !== event.endDate) {
+    dateLabel = sameMonth
+      ? start.getUTCDate() + '–' + dateLabel
+      : detailDateFormat.format(start) + ' – ' + dateLabel
+  }
+  return {
+    ...eventDisplay(event),
+    dateLabel,
+    priceLabel: event.entryFee === null ? undefined : feeFormat.format(event.entryFee),
+  }
 }
 
 export function accessError(error: unknown) {
