@@ -1,4 +1,4 @@
-import type { CategoryTab, Event, EventStatus } from './types'
+import type { CategoryTab, EventStatus, PlayerEventDetail } from './types'
 
 export const CATEGORY_TABS: CategoryTab[] = ['partidos', 'inscripciones', 'clasificatoria', 'cuadros']
 
@@ -31,7 +31,7 @@ export function eventCategoryOpenEnrollmentPath(eventId: string, categoryId: str
   return `${eventCategoryTabPath(eventId, categoryId, 'inscripciones')}?openEnrollment=1`
 }
 
-export function findEventCategory(event: Event | undefined, categoryId: string) {
+export function findEventCategory(event: PlayerEventDetail | undefined, categoryId: string) {
   return event?.categories.find((category) => category.id === categoryId)
 }
 

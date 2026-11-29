@@ -1,45 +1,35 @@
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { RefreshableScrollView } from '@/components/ui/refreshable-scroll-view'
-import { CategoryEnrollFab } from '@/features/events/components/CategoryEnrollFab'
-import { EnrollmentModal } from '@/features/events/components/EnrollmentModal'
-import { EnrollmentModalAutoOpen } from '@/features/events/components/EnrollmentModalAutoOpen'
-import { categoryEnrollFabScrollPadding } from '@/features/events/components/category-enroll-fab.constants'
-import { CategorySelector } from '@/features/events/components/CategorySelector'
-import { CategoryTabs } from '@/features/events/components/CategoryTabs'
-import { EventMobileHeader } from '@/features/events/components/EventMobileHeader'
-import { EnrollmentModalProvider } from '@/features/events/context/EnrollmentModalContext'
-import type { CategoryTab, Event, EventCategory } from '@/features/events/types'
+import { canOpenEventEnrollment } from '../api/events.api'
+import { EnrollmentModalProvider } from '../context/EnrollmentModalContext'
+import type { CategoryTab, PlayerEventCategory, PlayerEventDetail } from '../types'
+import { CategoryEnrollFab } from './CategoryEnrollFab'
+import { EnrollmentAvailabilityModal } from './EnrollmentAvailabilityModal'
+import { categoryEnrollFabScrollPadding } from './category-enroll-fab.constants'
+import { CategorySelector } from './CategorySelector'
+import { CategoryTabs } from './CategoryTabs'
+import { EventMobileHeader } from './EventMobileHeader'
 
 type CategoryScreenShellProps = {
-  eventId: string
-  event: Event
-  category: EventCategory
+  event: PlayerEventDetail
+  category: PlayerEventCategory
   activeTab?: CategoryTab
   refreshing: boolean
   onRefresh: () => void
   children: ReactNode
 }
 
-export function CategoryScreenShell({
-  eventId,
-  event,
-  category,
-  activeTab,
-  refreshing,
-  onRefresh,
-  children,
-}: CategoryScreenShellProps) {
+export function CategoryScreenShell({ event, category, activeTab, refreshing, onRefresh, children }: CategoryScreenShellProps) {
+  const canEnroll = activeTab === 'inscripciones' && canOpenEventEnrollment(event, category)
   return (
     <EnrollmentModalProvider>
       <View className="flex-1 overflow-visible bg-[#f7f7f7]">
-        <EventMobileHeader eventId={eventId} backHref={`/events/${eventId}`} />
+        <EventMobileHeader title={event.title} backHref={`/events/${event.id}`} />
 
         <View className="bg-surface">
           <CategorySelector event={event} category={category} activeTab={activeTab ?? 'inscripciones'} />
-          {activeTab ? (
-            <CategoryTabs eventId={eventId} categoryId={category.id} activeTab={activeTab} />
-          ) : null}
+          {activeTab && <CategoryTabs eventId={event.id} categoryId={category.id} activeTab={activeTab} />}
         </View>
 
         <RefreshableScrollView
@@ -47,15 +37,13 @@ export function CategoryScreenShell({
           keyboardShouldPersistTaps="handled"
           refreshing={refreshing}
           onRefresh={onRefresh}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: categoryEnrollFabScrollPadding() }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: canEnroll ? categoryEnrollFabScrollPadding() : 24 }}
         >
           {children}
         </RefreshableScrollView>
 
-        {/* Visibilidad según reglas de negocio: pendiente (canEnroll, tab, estado evento). */}
-        <CategoryEnrollFab eventId={event.id} categoryId={category.id} />
-        <EnrollmentModalAutoOpen eventId={event.id} categoryId={category.id} />
-        <EnrollmentModal eventId={event.id} categoryId={category.id} onSuccess={onRefresh} />
+        {canEnroll && <CategoryEnrollFab eventId={event.id} categoryId={category.id} />}
+        {canEnroll && <EnrollmentAvailabilityModal categoryName={category.name} />}
       </View>
     </EnrollmentModalProvider>
   )
