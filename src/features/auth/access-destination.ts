@@ -155,7 +155,7 @@ export function guardRedirect(
     || path === '/club/settings/tournaments'
     || path === '/club/settings/venues' || path.startsWith('/club/settings/venues/')
     || path === '/club/plan' || isClubEventsPath(path) || path.startsWith('/club/plan/')
-  const clubPlayer = /^\/club\/players\/[\w-]+$/.test(path)
+  const clubPlayer = /^\/club\/players(?:\/[\w-]+)?$/.test(path)
   return path === clubRoot || clubSettings || clubPlayer || platform === 'native' && path === '/club' ? null : clubRoot
 }
 

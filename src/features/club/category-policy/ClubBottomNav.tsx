@@ -33,15 +33,15 @@ interface ClubBottomNavProps {
   onPlayers?: () => void
   bottomInset: number
   busy?: boolean
-  selectedLabel?: 'Eventos' | 'Jugadores' | 'Mi Club'
+  selectedLabel?: 'Dashboard' | 'Eventos' | 'Jugadores' | 'Mi Club'
 }
 
 /** Explicit dp measurements match the 64px Figma bar, independently of NativeWind rem. */
 export function ClubBottomNav({ onDashboard, onClub, onEvents, onPlayers, bottomInset, busy, selectedLabel = 'Mi Club' }: ClubBottomNavProps) {
   const items = [
-    { label: 'Dashboard', icon: icons.dashboard, onPress: onDashboard },
+    { label: 'Dashboard', icon: selectedLabel === 'Dashboard' ? venueIcons.navDashboardActive : icons.dashboard, onPress: onDashboard },
     { label: 'Eventos', icon: icons.events, uri: selectedLabel === 'Eventos' ? eventsActive : undefined, onPress: onEvents ?? (() => router.replace('/club/events' as Href)) },
-    { label: 'Jugadores', icon: icons.players, uri: selectedLabel === 'Jugadores' ? playersActive : undefined, onPress: onPlayers },
+    { label: 'Jugadores', icon: icons.players, uri: selectedLabel === 'Jugadores' ? playersActive : undefined, onPress: onPlayers ?? (() => router.replace('/club/players')) },
     { label: 'Mi Club', icon: icons.club, uri: selectedLabel === 'Eventos' ? clubInactiveForEvents : selectedLabel === 'Jugadores' ? clubInactive : undefined, onPress: onClub },
   ]
   return (

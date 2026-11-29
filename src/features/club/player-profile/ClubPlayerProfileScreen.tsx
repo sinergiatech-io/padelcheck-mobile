@@ -102,7 +102,7 @@ function Profile({ clubId, playerId, accountId, linkedFromList }: {
   usePreventRemove(dirty || saving, ({ repeat }) => { if (!saving) confirmDiscard(repeat) })
   const returnToList = () => {
     if (linkedFromList && router.canGoBack()) router.back()
-    else router.replace('/dashboard')
+    else router.replace('/club/players')
   }
   function back() {
     if (saving) return
