@@ -1,15 +1,18 @@
 import { TextInput, View, type TextInputProps } from 'react-native'
 import { SearchFieldIcon } from '@/components/icons/SearchFieldIcon'
 import { cn } from '@/lib/utils'
+import type { ReactNode } from 'react'
 
 type FigmaSearchFieldProps = Omit<TextInputProps, 'className'> & {
   className?: string
   inputClassName?: string
+  leadingIcon?: ReactNode
 }
 
 export function FigmaSearchField({
   className,
   inputClassName,
+  leadingIcon,
   placeholder = 'Buscar...',
   placeholderTextColor = '#605e64',
   ...props
@@ -21,7 +24,7 @@ export function FigmaSearchField({
         className,
       )}
     >
-      <SearchFieldIcon size={24} color="#605E64" />
+      {leadingIcon ?? <SearchFieldIcon size={24} color="#605E64" />}
       <TextInput
         className={cn('min-h-6 flex-1 p-0 font-inter-500 text-body-sm text-dark-900', inputClassName)}
         placeholder={placeholder}
