@@ -86,6 +86,7 @@ export function useEnrollmentWrite(eventId: string, divisionId: string) {
   }
 
   return {
+    refresh,
     async save(playerId: string, partnerId: string, entryId?: string) {
       const result = entryId
         ? await apiClient.patch<Entry>(path + '/' + encodeURIComponent(entryId) + '/partner', { player2Id: partnerId }, { timeoutMs })

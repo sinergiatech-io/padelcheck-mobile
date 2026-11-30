@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { enrollmentError, promotionBlockedMessage, useEnrollmentWrite } from '../api/registration.api'
+import { enrollmentError, promotionBlockedMessage, registrationAccessDenied, useEnrollmentWrite } from '../api/registration.api'
 import type { Registration } from '../types'
 import type { EnrollmentFormMode } from './use-enrollment-form'
 
@@ -30,7 +30,9 @@ export function useEnrollmentSubmit(eventId: string, divisionId: string, close: 
         else setOutcome(entry.status === 'WAITLIST' ? { type: 'waitlist', entry } : { type: 'confirmed' })
       }
     } catch (cause) {
-      setError(enrollmentError(cause, mode))
+      const failure = enrollmentError(cause, mode)
+      setError(failure)
+      if (failure.planLimit || !registrationAccessDenied(cause)) void writes.refresh()
     } finally {
       inFlight.current = false
       setSubmitting(false)
