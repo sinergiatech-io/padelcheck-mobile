@@ -6,16 +6,13 @@ import {
   CATEGORY_ENROLL_FAB_WIDTH,
 } from './category-enroll-fab.constants'
 
-type CategoryEnrollFabProps = {
-  eventId: string
-  categoryId: string
-}
+type CategoryEnrollFabProps = { waitlist: boolean }
 
 /**
  * CTA flotante centrado sobre el scroll (Figma 378:6058).
  * Sin barra de footer: el contenido pasa por detrás con padding reservado al final.
  */
-export function CategoryEnrollFab(_props: CategoryEnrollFabProps) {
+export function CategoryEnrollFab({ waitlist }: CategoryEnrollFabProps) {
   const { openCreate } = useEnrollmentModal()
 
   return (
@@ -25,7 +22,7 @@ export function CategoryEnrollFab(_props: CategoryEnrollFabProps) {
     >
       <Pressable style={styles.button} onPress={openCreate}>
         <View pointerEvents="none" style={styles.insetShadow} />
-        <Text className="font-sans text-body-sm font-medium text-dark-900">Inscribirse</Text>
+        <Text className="font-sans text-body-sm font-medium text-dark-900">{waitlist ? 'Inscribir en lista de espera' : 'Inscribirse'}</Text>
       </Pressable>
     </View>
   )

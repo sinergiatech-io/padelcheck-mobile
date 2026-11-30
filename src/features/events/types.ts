@@ -32,6 +32,7 @@ export type Registration = {
   id: string
   players: [RegistrationPlayer, RegistrationPlayer]
   status: RegistrationStatus
+  waitlistPosition?: number | null
   /** Muestra acciones Editar / Eliminar (inscripción del usuario). */
   isOwn?: boolean
 }
@@ -138,7 +139,12 @@ export type Event = {
   categories: EventCategory[]
 }
 
-export type PlayerEventCategory = Pick<EventCategory, 'id' | 'name' | 'playerCount' | 'canEnroll'>
+export type PlayerEventCategory = Pick<EventCategory, 'id' | 'name' | 'playerCount' | 'canEnroll'> & {
+  maxPairs?: number
+  substitutesAllowed?: boolean
+  registrationOpen?: boolean
+  canManageRegistration?: boolean
+}
 
 export type PlayerEventDetail = {
   id: string
