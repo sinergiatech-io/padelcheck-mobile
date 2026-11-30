@@ -2,10 +2,13 @@ import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { RefreshableScrollView } from '@/components/ui/refreshable-scroll-view'
 import { canOpenEventEnrollment } from '../api/events.api'
+import { registrationAccessDenied, type useDivisionEntries } from '../api/registration.api'
 import { EnrollmentModalProvider } from '../context/EnrollmentModalContext'
+import { divisionState } from '../registration-state'
 import type { CategoryTab, PlayerEventCategory, PlayerEventDetail } from '../types'
 import { CategoryEnrollFab } from './CategoryEnrollFab'
-import { EnrollmentAvailabilityModal } from './EnrollmentAvailabilityModal'
+import { CategoryRegistrationPanel } from './CategoryRegistrationPanel'
+import { EnrollmentModal } from './EnrollmentModal'
 import { categoryEnrollFabScrollPadding } from './category-enroll-fab.constants'
 import { CategorySelector } from './CategorySelector'
 import { CategoryTabs } from './CategoryTabs'
@@ -17,11 +20,16 @@ type CategoryScreenShellProps = {
   activeTab?: CategoryTab
   refreshing: boolean
   onRefresh: () => void
+  entries: ReturnType<typeof useDivisionEntries>
+  detailError: unknown
   children: ReactNode
 }
 
-export function CategoryScreenShell({ event, category, activeTab, refreshing, onRefresh, children }: CategoryScreenShellProps) {
-  const canEnroll = activeTab === 'inscripciones' && canOpenEventEnrollment(event, category)
+export function CategoryScreenShell({ event, category, activeTab, refreshing, onRefresh, entries, detailError, children }: CategoryScreenShellProps) {
+  const registrationTab = activeTab === 'inscripciones'
+  const state = divisionState(event, category, entries.data)
+  const canEnroll = registrationTab && !registrationAccessDenied(entries.error) && state.kind !== 'full'
+    && !entries.data?.some(entry => entry.isOwn) && canOpenEventEnrollment(event, category)
   return (
     <EnrollmentModalProvider>
       <View className="flex-1 overflow-visible bg-[#f7f7f7]">
@@ -35,15 +43,17 @@ export function CategoryScreenShell({ event, category, activeTab, refreshing, on
         <RefreshableScrollView
           className="flex-1"
           keyboardShouldPersistTaps="handled"
+          alwaysBounceVertical
           refreshing={refreshing}
           onRefresh={onRefresh}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: canEnroll ? categoryEnrollFabScrollPadding() : 24 }}
+          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: registrationTab ? 24 : 16, paddingBottom: canEnroll ? categoryEnrollFabScrollPadding() : 24 }}
         >
+          {registrationTab && <CategoryRegistrationPanel event={event} category={category} entries={entries} detailError={detailError} onRetry={onRefresh} />}
           {children}
         </RefreshableScrollView>
 
-        {canEnroll && <CategoryEnrollFab eventId={event.id} categoryId={category.id} />}
-        {canEnroll && <EnrollmentAvailabilityModal categoryName={category.name} />}
+        {canEnroll && <CategoryEnrollFab waitlist={state.kind === 'waitlist'} />}
+        {registrationTab && <EnrollmentModal eventId={event.id} categoryId={category.id} waitlist={state.kind === 'waitlist'} />}
       </View>
     </EnrollmentModalProvider>
   )

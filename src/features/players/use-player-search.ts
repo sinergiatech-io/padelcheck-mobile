@@ -17,12 +17,19 @@ type PlayerPage = { items: Player[]; page: number; totalPages: number }
 
 const timeoutMs = 15000
 
-export function fetchPlayerPage({ query, gender, categoryId }: Criteria, page: number, signal: AbortSignal, excludeIds: string[] = []) {
+export type PartnerSearchScope = { eventId: string; divisionId: string; entryId?: string }
+
+export function fetchPlayerPage({ query, gender, categoryId }: Criteria, page: number, signal: AbortSignal, excludeIds: string[] = [], scope?: PartnerSearchScope) {
   const params = new URLSearchParams({ page: String(page) })
   const text = query.trim()
   if (text.length >= 2) params.set('q', text)
   if (gender) params.set('gender', gender)
   if (categoryId) params.set('categoryId', categoryId)
+  if (scope) {
+    params.set('eventId', scope.eventId)
+    params.set('divisionId', scope.divisionId)
+    if (scope.entryId) params.set('entryId', scope.entryId)
+  }
   for (const id of excludeIds) params.append('excludePlayerIds', id)
   return apiClient.get<PlayerPage>('/players/search?' + params, { signal, timeoutMs })
 }

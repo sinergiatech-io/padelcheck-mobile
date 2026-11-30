@@ -14,9 +14,9 @@ function RegistrationPlayerCell({ player }: { player: RegistrationPlayer }) {
         <Text className="font-inter-600 text-body-sm leading-6 text-dark-900" numberOfLines={1}>
           {player.name}
         </Text>
-        <Text className="font-sans text-caption leading-4 text-[#6b7280]" numberOfLines={1}>
+        {player.location ? <Text className="font-sans text-caption leading-4 text-[#6b7280]" numberOfLines={1}>
           {player.location}
-        </Text>
+        </Text> : null}
       </View>
     </View>
   )
@@ -26,21 +26,25 @@ type RegistrationPairItemProps = {
   registration: Registration
   rank: number
   showDivider: boolean
+  canManage: boolean
 }
 
-function RegistrationPairItem({ registration, rank, showDivider }: RegistrationPairItemProps) {
-  const { openEdit } = useEnrollmentModal()
+function RegistrationPairItem({ registration, rank, showDivider, canManage }: RegistrationPairItemProps) {
+  const { openEdit, openCancel } = useEnrollmentModal()
 
   return (
     <View className="gap-2 p-2">
-      <Text className="font-inter-700 text-lg leading-7 text-primary-500">#{rank}</Text>
+      <View className="flex-row items-center gap-2">
+        <Text className="font-inter-700 text-lg leading-7 text-primary-500">#{rank}</Text>
+        {registration.status === 'WAITLIST' && <Text className="rounded-full bg-[#d1e0fa] px-2 py-0.5 font-sans text-caption font-medium">Lista de espera</Text>}
+      </View>
       <View className="flex-row gap-3 py-2">
         <RegistrationPlayerCell player={registration.players[0]} />
         <RegistrationPlayerCell player={registration.players[1]} />
       </View>
-      {registration.isOwn ? (
+      {registration.isOwn && canManage ? (
         <View className="flex-row gap-4">
-          <Pressable className="flex-1 flex-row items-center justify-center gap-2 rounded-lg bg-[#fdecec] px-2 py-2">
+          <Pressable onPress={() => openCancel(registration)} accessibilityRole="button" className="flex-1 flex-row items-center justify-center gap-2 rounded-lg bg-[#fdecec] px-2 py-2">
             <Trash2 size={24} color="#D93E3E" />
             <Text className="font-sans text-body-sm font-medium text-[#d93e3e]">Eliminar</Text>
           </Pressable>
@@ -58,14 +62,15 @@ function RegistrationPairItem({ registration, rank, showDivider }: RegistrationP
   )
 }
 
-export function RegistrationList({ registrations }: { registrations: Registration[] }) {
+export function RegistrationList({ registrations, canManage = false }: { registrations: Registration[]; canManage?: boolean }) {
   return (
     <View className="w-full gap-2 rounded-2xl border border-[#e7e7e8] bg-surface p-2">
       {registrations.map((registration, index) => (
         <RegistrationPairItem
           key={registration.id}
           registration={registration}
-          rank={index + 1}
+          rank={registration.waitlistPosition ?? index + 1}
+          canManage={canManage}
           showDivider={index < registrations.length - 1}
         />
       ))}

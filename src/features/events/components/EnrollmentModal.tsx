@@ -1,22 +1,25 @@
-import { X } from 'lucide-react-native'
+import { CircleCheck, X } from 'lucide-react-native'
 import { SearchFieldIcon } from '@/components/icons/SearchFieldIcon'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { PlayerPersonIcon } from '@/components/icons/PlayerPersonIcon'
 import { cn } from '@/lib/utils'
-import { useAuth } from '@/context/AuthContext'
-import { fetchPlayerPage } from '@/features/players/use-player-search'
-import { eventsMockService } from '@/features/events/api/events.mock'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useEnrollmentModal } from '@/features/events/context/EnrollmentModalContext'
 import { useEnrollmentForm } from '@/features/events/hooks/use-enrollment-form'
 import { useEnrollmentModalKeyboard } from '@/features/events/hooks/use-enrollment-modal-keyboard'
-import type { EnrollablePlayer } from '@/features/events/types'
+import type { PartnerSearchScope } from '@/features/players/use-player-search'
+import { useEnrollmentPlayer } from '../api/registration.api'
+import { useEnrollmentSubmit } from '../hooks/use-enrollment-submit'
+import { usePartnerSearch } from '../hooks/use-partner-search'
+import type { EnrollablePlayer } from '../types'
+import { RegistrationNotice } from './RegistrationNotice'
 
 type EnrollmentModalProps = {
   eventId: string
   categoryId: string
-  onSuccess: () => void
+  waitlist: boolean
 }
 
 function StepHeading({ step, label }: { step: number; label: string }) {
@@ -62,252 +65,167 @@ function SelectedPlayerCard({
   )
 }
 
-function PlayerSearchSlot({
-  step,
-  label,
-  player,
-  readOnly,
-  excludeIds,
-  onSelect,
-  onClear,
-}: {
-  step: number
-  label: string
-  player: EnrollablePlayer | null
-  readOnly?: boolean
-  excludeIds: string[]
+function PartnerPicker({ scope, playerId, previousPartnerId, onSelect }: {
+  scope: PartnerSearchScope
+  playerId: string
+  previousPartnerId?: string
   onSelect: (player: EnrollablePlayer) => void
-  onClear: () => void
 }) {
-  const { user } = useAuth()
-  const ownPlayerId = user?.accessContexts?.find(context => context.activity === 'PLAYER')?.playerId ?? user?.playerId
-  const exclusionKey = [...new Set([ownPlayerId, ...excludeIds].filter(Boolean))].join(',')
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<EnrollablePlayer[]>([])
-  const [dropdownOpen, setDropdownOpen] = useState(false)
-  const [searchError, setSearchError] = useState(false)
-  const [attempt, setAttempt] = useState(0)
-
-  useEffect(() => {
-    if (player) {
-      setQuery('')
-      setResults([])
-      setDropdownOpen(false)
-      return
-    }
-    setSearchError(false)
-    setResults([])
-    if (!dropdownOpen || query.trim().length < 2) return
-    const controller = new AbortController()
-    const exclusions = exclusionKey.split(',').filter(id => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))
-    const timer = setTimeout(() => {
-      void fetchPlayerPage({ query }, 0, controller.signal, exclusions).then(page => {
-        if (controller.signal.aborted) return
-        setResults(page.items.map(item => ({
-          id: item.playerId,
-          name: [item.firstName, item.lastName].filter(Boolean).join(' '),
-          location: item.city ?? '',
-        })))
-      }).catch(() => {
-        if (!controller.signal.aborted) setSearchError(true)
-      })
-    }, 200)
-    return () => { clearTimeout(timer); controller.abort() }
-  }, [query, exclusionKey, player, dropdownOpen, attempt])
-
-  const showResults = dropdownOpen && !player && results.length > 0
+  const [expanded, setExpanded] = useState(false)
+  const { results, players, loading } = usePartnerSearch(scope, query, expanded,
+    previousPartnerId ? [playerId, previousPartnerId] : [playerId])
 
   return (
-    <View className="gap-4">
-      <StepHeading step={step} label={label} />
-      {player && readOnly ? (
-        <SelectedPlayerCard player={player} clearable={false} />
-      ) : player ? (
-        <SelectedPlayerCard player={player} clearable onClear={onClear} />
-      ) : (
-        <View>
-          <View className="h-14 flex-row items-center gap-2 rounded-lg border border-[#b7bc33] bg-[#fefefe] px-4 py-2">
-            <SearchFieldIcon size={24} color="#929195" />
-            <TextInput
-              value={query}
-              onChangeText={(text) => {
-                setQuery(text)
-                setDropdownOpen(true)
-              }}
-              onFocus={() => setDropdownOpen(true)}
-              returnKeyType="search"
-              blurOnSubmit
-              onSubmitEditing={() => Keyboard.dismiss()}
-              placeholder="Buscar jugador..."
-              placeholderTextColor="#929195"
-              className="min-h-6 flex-1 p-0 font-inter-400 text-body-sm text-dark-900"
-              style={{ includeFontPadding: false, textAlignVertical: 'center' }}
-            />
-          </View>
-          {dropdownOpen && searchError && <Pressable accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} className="py-3">
-            <Text className="font-sans text-sm underline">No pudimos buscar jugadores. Reintentar</Text>
-          </Pressable>}
-          {showResults && results.length > 0 ? (
-            <ScrollView
-              className="mt-1 max-h-48 rounded-lg border border-[#e7e7e8] bg-surface"
-              keyboardShouldPersistTaps="handled"
-              nestedScrollEnabled
-            >
-              {results.map((item) => (
-                <Pressable
-                  key={item.id}
-                  className="flex-row items-center gap-3 px-3 py-2"
-                  onPress={() => {
-                    onSelect(item)
-                    setQuery('')
-                    setDropdownOpen(false)
-                  }}
-                >
-                  <View className="h-8 w-8 items-center justify-center rounded-full bg-primary-500/10">
-                    <PlayerPersonIcon size={16} color="#C9CF38" />
-                  </View>
-                  <View className="min-w-0 flex-1">
-                    <Text className="font-inter-600 text-body-sm text-dark-900" numberOfLines={1}>
-                      {item.name}
-                    </Text>
-                    <Text className="font-sans text-caption text-[#6b7280]" numberOfLines={1}>
-                      {item.location}
-                    </Text>
-                  </View>
-                </Pressable>
-              ))}
-            </ScrollView>
-          ) : null}
-        </View>
+    <View>
+      <View className="h-14 flex-row items-center gap-2 rounded-lg border border-[#929195] bg-surface px-4">
+        <SearchFieldIcon size={24} color="#605e64" />
+        <TextInput
+          accessibilityLabel="Buscar compañero" className="min-h-6 flex-1 p-0 font-sans text-body-sm text-dark-900"
+          value={query} placeholder="Buscar jugador..." placeholderTextColor="#929195"
+          onFocus={() => setExpanded(true)} onChangeText={value => { setQuery(value); setExpanded(true) }}
+          returnKeyType="search" onSubmitEditing={() => Keyboard.dismiss()}
+        />
+      </View>
+      {expanded && (
+        <ScrollView className="mt-1 max-h-44 rounded-lg border border-divider bg-surface" keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+          {loading && <Text accessibilityLiveRegion="polite" className="p-3 font-sans text-body-sm">Buscando jugadores…</Text>}
+          {!loading && results.isError && (
+            <Pressable accessibilityRole="button" onPress={() => void (results.isFetchNextPageError ? results.fetchNextPage() : results.refetch())}>
+              <Text className="p-3 font-sans text-body-sm underline">No pudimos buscar jugadores. Reintentar</Text>
+            </Pressable>
+          )}
+          {!loading && results.isSuccess && players.length === 0 && <Text className="p-3 font-sans text-body-sm">No encontramos jugadores.</Text>}
+          {players.map(player => (
+            <Pressable key={player.id} accessibilityRole="button" onPress={() => { Keyboard.dismiss(); onSelect(player) }} className="flex-row items-center gap-3 border-b border-divider p-2">
+              <View className="h-10 w-10 items-center justify-center rounded-full bg-primary-500/10"><PlayerPersonIcon size={20} color="#c9cf38" /></View>
+              <View className="min-w-0 flex-1">
+                <Text numberOfLines={1} className="font-inter-600 text-body-sm">{player.name}</Text>
+                {player.location ? <Text numberOfLines={1} className="font-sans text-caption text-dark-700">{player.location}</Text> : null}
+              </View>
+            </Pressable>
+          ))}
+          {results.hasNextPage && !results.isError && (
+            <Pressable accessibilityRole="button" disabled={results.isFetchingNextPage} onPress={() => void results.fetchNextPage()}>
+              <Text className="p-3 font-sans text-body-sm underline">{results.isFetchingNextPage ? 'Cargando…' : 'Ver más jugadores'}</Text>
+            </Pressable>
+          )}
+        </ScrollView>
       )}
     </View>
   )
 }
 
-export function EnrollmentModal({ eventId, categoryId, onSuccess }: EnrollmentModalProps) {
-  const { isOpen, mode, registration, close } = useEnrollmentModal()
-  const [currentPlayer, setCurrentPlayer] = useState<EnrollablePlayer | null>(null)
-  const [submitting, setSubmitting] = useState(false)
-  const submittingRef = useRef(false)
-  const [modalHeight, setModalHeight] = useState(0)
+export function EnrollmentModal(props: EnrollmentModalProps) {
+  const { isOpen } = useEnrollmentModal()
+  return isOpen ? <EnrollmentDialog {...props} /> : null
+}
 
-  useEffect(() => {
-    if (!isOpen) return
-    eventsMockService.getCurrentEnrollmentPlayer().then(setCurrentPlayer)
-  }, [isOpen])
+function EnrollmentDialog({ eventId, categoryId, waitlist }: EnrollmentModalProps) {
+  const { mode, registration, close } = useEnrollmentModal()
+  const profile = useEnrollmentPlayer(mode !== 'cancel')
+  const { partner, setPartner, canConfirm } = useEnrollmentForm(profile.data, registration)
+  const flow = useEnrollmentSubmit(eventId, categoryId, close)
+  const [height, setHeight] = useState(0)
+  const { overlayPaddingTop, maxModalHeight } = useEnrollmentModalKeyboard(true, height)
+  const insets = useSafeAreaInsets()
 
-  const { player1, player2, setPlayer1, setPlayer2, canConfirm, player1ReadOnly } = useEnrollmentForm({
-    mode,
-    registration,
-    currentPlayer,
-    isOpen,
-  })
+  const previousPartner = registration?.players.find(player => player.id !== profile.data?.id)
+  const canSubmit = mode === 'cancel' ? registration?.isOwn : canConfirm && !profile.isError
+  const title = mode === 'cancel' ? 'Cancelar inscripción' : mode === 'edit' ? 'Editar inscripción' : 'Nueva inscripción'
+  const successTitle = flow.outcome?.type === 'waitlist' ? 'Inscripción recibida'
+    : flow.outcome?.type === 'cancelled' ? 'Inscripción cancelada' : 'Ya estás inscripto'
+  const submitLabel = mode === 'cancel' ? 'Cancelar inscripción' : 'Confirmar'
+  const keepLabel = mode === 'cancel' ? 'Volver' : 'Cancelar'
+  const locked = flow.submitting || Boolean(flow.error?.planLimit)
+  const scope = { eventId, divisionId: categoryId, entryId: registration?.id }
 
-  const title = mode === 'create' ? 'Nueva inscripción' : 'Editar inscripción'
-  const excludeForSlot1 = player2 ? [player2.id] : []
-  const excludeForSlot2 = player1 ? [player1.id] : []
-  const isConfirmEnabled = canConfirm && !submitting
-  const { keyboardOpen, overlayPaddingTop, maxModalHeight } = useEnrollmentModalKeyboard(isOpen, modalHeight)
-
-  const onConfirm = async () => {
-    if (!player1 || !player2 || submittingRef.current) return
-    submittingRef.current = true
-    setSubmitting(true)
-    try {
-      if (mode === 'create') {
-        await eventsMockService.enroll(eventId, categoryId, player1, player2)
-      } else if (registration) {
-        await eventsMockService.updateRegistration(eventId, categoryId, registration.id, player1, player2)
-      }
-      close()
-      onSuccess()
-    } finally {
-      submittingRef.current = false
-      setSubmitting(false)
-    }
+  if (flow.outcome?.type === 'confirmed') {
+    return (
+      <Modal animationType="fade" onRequestClose={flow.close}>
+        <ScrollView className="flex-1 bg-[#120f18]" contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 48, paddingBottom: insets.bottom + 28 }}>
+          <View accessibilityViewIsModal className="mx-auto w-full max-w-[402px] flex-1 items-center justify-evenly gap-8 px-10">
+            <CircleCheck size={100} color="#c9cf38" />
+            <View className="items-center gap-3">
+              <Text className="font-inter-600 text-body-sm text-primary-500">Felicitaciones</Text>
+              <Text accessibilityRole="header" className="text-center font-inter-700 text-3xl text-white">{successTitle}</Text>
+              <Text className="text-center font-sans text-[#b6b5b7]">Tu pareja figura entre las inscripciones confirmadas.</Text>
+            </View>
+            <Button className="w-full" onPress={flow.close}>Cerrar</Button>
+          </View>
+        </ScrollView>
+      </Modal>
+    )
   }
 
-  const modalContent = (
-    <>
-      <View className="h-14 flex-row items-center justify-between border-b border-[#e5e5e5] pl-4 pr-2">
-        <Text className="font-inter-700 text-body-sm text-dark-900">{title}</Text>
-        <Pressable
-          accessibilityLabel="Cerrar"
-          onPress={close}
-          className="h-9 w-9 items-center justify-center rounded-xl"
-        >
-          <X size={20} color="#120F18" />
-        </Pressable>
-      </View>
-
-      <View className="gap-6 px-6 py-6">
-        <PlayerSearchSlot
-          step={1}
-          label="Jugador 1"
-          player={player1}
-          readOnly={player1ReadOnly}
-          excludeIds={excludeForSlot1}
-          onSelect={setPlayer1}
-          onClear={() => setPlayer1(null)}
-        />
-        <PlayerSearchSlot
-          step={2}
-          label="Jugador 2"
-          player={player2}
-          excludeIds={excludeForSlot2}
-          onSelect={setPlayer2}
-          onClear={() => setPlayer2(null)}
-        />
-
-        <View className="flex-row gap-3 border-t border-[#e5e5e5] pt-4">
-          <Pressable onPress={close} className="h-10 flex-1 items-center justify-center rounded-lg bg-[#e7e7e8]">
-            <Text className="font-sans text-body-sm font-medium text-[#605e64]">Cancelar</Text>
-          </Pressable>
-          <Button
-            disabled={!isConfirmEnabled}
-            loading={submitting}
-            loadingLabel="Confirmando inscripción…"
-            onPress={() => void onConfirm()}
-            className={cn(
-              'h-10 flex-1 items-center justify-center rounded-lg px-0 disabled:opacity-100',
-              isConfirmEnabled ? 'bg-primary-500' : 'bg-[#eef0c1] opacity-50',
-            )}
-          >
-            <Text
-              className={cn(
-                'font-sans text-body-sm font-medium',
-                isConfirmEnabled ? 'text-dark-900' : 'text-[#605e64]',
-              )}
-            >
-              Confirmar
-            </Text>
-          </Button>
-        </View>
-      </View>
-    </>
-  )
-
   return (
-    <Modal visible={isOpen} transparent animationType="fade" onRequestClose={close}>
-      <Pressable
-        className="flex-1 bg-black/40 px-4"
-        style={{ justifyContent: 'flex-start', paddingTop: overlayPaddingTop }}
-        onPress={close}
-      >
+    <Modal transparent animationType="fade" onRequestClose={flow.close}>
+      <Pressable className="flex-1 items-center bg-black/40 px-4" style={{ paddingTop: overlayPaddingTop }} onPress={flow.close}>
         <Pressable
-          onPress={(e) => e.stopPropagation()}
-          onLayout={(event) => setModalHeight(event.nativeEvent.layout.height)}
-          className="overflow-hidden rounded-2xl bg-surface"
-          style={maxModalHeight ? { maxHeight: maxModalHeight } : undefined}
+          accessibilityViewIsModal onPress={event => event.stopPropagation()}
+          onLayout={event => setHeight(event.nativeEvent.layout.height)}
+          className="w-full max-w-[375px] overflow-hidden rounded-2xl bg-surface"
+          style={maxModalHeight ? { maxHeight: maxModalHeight } : { maxHeight: '94%' }}
         >
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            nestedScrollEnabled
-            showsVerticalScrollIndicator={keyboardOpen}
-            scrollEnabled={keyboardOpen}
-            bounces={keyboardOpen}
-          >
-            {modalContent}
+          <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+            <View className="h-14 flex-row items-center justify-between border-b border-divider pl-4 pr-2">
+              <Text accessibilityRole="header" className="font-inter-600 text-body-sm">{flow.outcome ? successTitle : title}</Text>
+              <Pressable accessibilityLabel="Cerrar" accessibilityRole="button" disabled={flow.submitting} onPress={flow.close} className="h-9 w-9 items-center justify-center rounded-lg">
+                <X size={20} color="#120f18" />
+              </Pressable>
+            </View>
+            <View className="gap-6 px-6 py-6">
+              {flow.outcome?.type === 'waitlist' && (
+                <>
+                  <RegistrationNotice tone="info" title="Pareja en lista de espera" detail="El organizador recibió tu inscripción. Tu pareja está en lista de espera, todavía no está confirmada." />
+                  <Text className="font-inter-600">{flow.outcome.entry.players.map(player => player.name).join(' / ')}</Text>
+                </>
+              )}
+              {flow.outcome?.type === 'cancelled' && <Text className="font-sans text-body-sm">{flow.cancellationDetail}</Text>}
+              {!flow.outcome && flow.error && <RegistrationNotice tone="error" title={flow.error.title} detail={flow.error.detail} />}
+              {!flow.outcome && mode === 'create' && waitlist && !flow.error && (
+                <RegistrationNotice tone="warning" title="Cupo completo" detail="Si confirmás, tu pareja quedará en lista de espera." />
+              )}
+              {!flow.outcome && mode === 'cancel' && (
+                <Text className="font-sans text-body-sm">¿Querés cancelar la inscripción de {registration?.players.map(player => player.name).join(' / ')}?</Text>
+              )}
+              {!flow.outcome && mode !== 'cancel' && !profile.data && (
+                profile.isError ? (
+                  <Pressable accessibilityRole="button" onPress={() => void profile.refetch()}>
+                    <Text className="font-sans text-body-sm underline">No pudimos cargar tu perfil. Reintentar</Text>
+                  </Pressable>
+                ) : <Text accessibilityLiveRegion="polite" className="font-sans text-body-sm">Cargando tu perfil…</Text>
+              )}
+              {!flow.outcome && mode !== 'cancel' && profile.data && (
+                <>
+                  <View className="gap-4">
+                    <StepHeading step={1} label="Jugador 1" />
+                    <SelectedPlayerCard player={profile.data} clearable={false} />
+                  </View>
+                  <View className="gap-4">
+                    <StepHeading step={2} label="Jugador 2" />
+                    {partner
+                      ? <SelectedPlayerCard player={partner} clearable={!locked} onClear={() => { setPartner(null); flow.setError(undefined) }} />
+                      : <PartnerPicker scope={scope} playerId={profile.data.id} previousPartnerId={previousPartner?.id} onSelect={setPartner} />}
+                  </View>
+                </>
+              )}
+              {flow.error?.planLimit && <Text className="font-sans text-caption text-dark-700">No se confirmó la inscripción. No se agregó la pareja a lista de espera.</Text>}
+              {flow.outcome || flow.error?.planLimit ? <Button className="h-12" onPress={flow.close}>Entendido</Button> : (
+                <View className="flex-row gap-3 border-t border-divider pt-4">
+                  <Pressable accessibilityRole="button" disabled={flow.submitting} onPress={flow.close} className="h-10 flex-1 items-center justify-center rounded-lg bg-[#e7e7e8]">
+                    <Text className="text-center font-sans text-body-sm font-medium text-dark-700">{keepLabel}</Text>
+                  </Pressable>
+                  <Button
+                    disabled={!canSubmit} loading={flow.submitting} loadingLabel="Actualizando inscripción…"
+                    onPress={() => void flow.submit(mode, profile.data?.id, partner?.id, registration?.id)}
+                    className={cn('h-10 flex-1 rounded-lg px-0 disabled:opacity-100', canSubmit ? 'bg-primary-500' : 'bg-[#eef0c1]')}
+                  >
+                    <Text className="text-center font-sans text-body-sm font-medium text-dark-900">{submitLabel}</Text>
+                  </Button>
+                </View>
+              )}
+            </View>
           </ScrollView>
         </Pressable>
       </Pressable>

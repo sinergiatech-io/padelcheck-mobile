@@ -8,6 +8,7 @@ type EnrollmentModalContextValue = {
   registration?: Registration
   openCreate: () => void
   openEdit: (registration: Registration) => void
+  openCancel: (registration: Registration) => void
   close: () => void
 }
 
@@ -30,13 +31,19 @@ export function EnrollmentModalProvider({ children }: { children: ReactNode }) {
     setIsOpen(true)
   }, [])
 
+  const openCancel = useCallback((nextRegistration: Registration) => {
+    setMode('cancel')
+    setRegistration(nextRegistration)
+    setIsOpen(true)
+  }, [])
+
   const close = useCallback(() => {
     setIsOpen(false)
   }, [])
 
   const value = useMemo(
-    () => ({ isOpen, mode, registration, openCreate, openEdit, close }),
-    [isOpen, mode, registration, openCreate, openEdit, close],
+    () => ({ isOpen, mode, registration, openCreate, openEdit, openCancel, close }),
+    [isOpen, mode, registration, openCreate, openEdit, openCancel, close],
   )
 
   return <EnrollmentModalContext.Provider value={value}>{children}</EnrollmentModalContext.Provider>

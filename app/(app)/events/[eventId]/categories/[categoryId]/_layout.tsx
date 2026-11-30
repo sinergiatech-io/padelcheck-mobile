@@ -6,12 +6,26 @@ import { EventDetailNotice, EventDetailSkeleton } from '@/features/events/compon
 import { EventMobileHeader } from '@/features/events/components/EventMobileHeader'
 import { findEventCategory, getCategoryTabFromPathname } from '@/features/events/category-routes'
 import { useEventQuery } from '@/features/events/hooks/use-event-query'
+import { useDivisionEntries } from '@/features/events/api/registration.api'
+import { useRefreshControl } from '@/hooks/use-refresh-control'
 
 export default function EventCategoryLayout() {
   const { eventId, categoryId } = useLocalSearchParams<{ eventId: string; categoryId: string }>()
   const pathname = usePathname()
-  const { event, query, refreshing, onRefresh, unavailable, permission } = useEventQuery(eventId)
+  const { event, query, unavailable, permission } = useEventQuery(eventId)
   const category = findEventCategory(event, categoryId)
+  const activeTab = getCategoryTabFromPathname(pathname)
+  const registrationsTab = activeTab === 'inscripciones'
+  const entries = useDivisionEntries(eventId, categoryId, registrationsTab && Boolean(category))
+  const { refreshing, onRefresh } = useRefreshControl(async () => {
+    if (!eventId || permission || unavailable) return
+    const detail = query.refetch({ cancelRefetch: false })
+    if (registrationsTab && category) {
+      await Promise.all([detail, entries.refetch({ cancelRefetch: false })])
+    } else {
+      await detail
+    }
+  })
 
   if (!eventId || !categoryId) return null
   if (!event || !category) {
@@ -42,9 +56,11 @@ export default function EventCategoryLayout() {
       key={category.id}
       event={event}
       category={category}
-      activeTab={getCategoryTabFromPathname(pathname)}
+      activeTab={activeTab}
       refreshing={refreshing}
       onRefresh={onRefresh}
+      entries={entries}
+      detailError={query.error}
     >
       <Slot />
     </CategoryScreenShell>
