@@ -56,8 +56,8 @@ export function Copy({ children, strong = false, small = false, muted = false }:
   return <Text className={strong ? 'font-inter-600' : 'font-sans'}
     style={[s.copy, strong && s.strong, small && s.small, muted && s.muted]}>{children}</Text>
 }
-export function Shell({ title, children, footer, back, headerAction, hub = false, wizard = false, refresh, scrollRef }: {
-  title: string; children: ReactNode; footer?: ReactNode; back?: () => void; headerAction?: ReactNode; hub?: boolean; wizard?: boolean
+export function Shell({ title, children, footer, back, headerAction, hub = false, wizard = false, fixture = false, refresh, scrollRef }: {
+  title: string; children: ReactNode; footer?: ReactNode; back?: () => void; headerAction?: ReactNode; hub?: boolean; wizard?: boolean; fixture?: boolean
   refresh?: { refreshing: boolean; onRefresh: () => void }
   scrollRef?: ComponentProps<typeof ScrollView>['ref']
 }) {
@@ -66,7 +66,7 @@ export function Shell({ title, children, footer, back, headerAction, hub = false
   const initials = [user?.firstName, user?.lastName].map(name => name?.[0] ?? '').join('')
   const contentStyle = [s.content, hub && s.hubContent, wizard && s.wizardContent]
   return <StartupReady><SafeAreaView edges={['top']} style={s.safe}><StatusBar style="light" />
-    <KeyboardAvoidingView style={[s.body, wizard && s.wizardBody]} behavior={wizard && Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[s.body, (wizard || fixture) && s.wizardBody]} behavior={wizard && Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={s.header}>
         {back && <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={back} style={s.iconButton}><Icon name="back" /></Pressable>}
         <Text accessibilityRole="header" className="font-inter-700" numberOfLines={1} style={s.heading}>{title}</Text>

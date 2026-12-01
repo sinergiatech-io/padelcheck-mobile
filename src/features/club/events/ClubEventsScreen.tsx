@@ -114,7 +114,7 @@ function EventScreen({ clubId, eventId, parts, inactive }: { clubId: string; eve
   const fixture = parts[0] === 'divisions' && parts[2] === 'matches'
     && (parts.length === 3 || (parts.length === 4 && parts[3] === 'unscheduled'))
   if (event && fixture) return <DivisionFixture key={parts.join('/')} clubId={clubId} event={event}
-    divisionId={parts[1]} initiallyUnscheduled={parts[3] === 'unscheduled'} />
+    divisionId={parts[1]} initiallyUnscheduled={parts[3] === 'unscheduled'} inactive={inactive} />
   const division = divisionRoute(parts)
   if (event && division) return <DivisionScreen clubId={clubId} event={event} divisionId={division.divisionId} mode={division.mode} />
   const loadError = query.isError && <View style={s.hubGap}>
@@ -217,7 +217,7 @@ function EventHub({ clubId, event, loadError, refresh, inactive }: {
     <EventRegistrationControls key={clubId + '/' + event.id} clubId={clubId} event={event}
       manage={() => scroll.current?.scrollTo({ y: categoriesOffset.current })} />
     <View onLayout={({ nativeEvent }) => { categoriesOffset.current = nativeEvent.layout.y }}>
-      <DivisionsSection clubId={clubId} event={event} />
+      <DivisionsSection clubId={clubId} event={event} inactive={inactive} />
     </View>
     {generation && canGenerate && <TournamentGenerationDialog clubId={clubId} event={event} divisions={active}
       close={() => setGeneration(false)} />}
