@@ -19,6 +19,8 @@ export type Division = {
   sumTarget: number | null
   genderType: GenderType
   maxPairs: number
+  confirmedPairCount?: number | null
+  unscheduledMatchCount?: number | null
   substitutesAllowed: boolean
   status: DivisionStatus
   cancelledAt: string | null

@@ -35,6 +35,8 @@ export const eventIcons = {
   hubPin: Image.resolveAssetSource(require('@/assets/club-events/hub-pin.svg')),
   hubDate: Image.resolveAssetSource(require('@/assets/club-events/hub-date.svg')),
   hubPrice: Image.resolveAssetSource(require('@/assets/club-events/hub-price.svg')),
+  fixturePairs: Image.resolveAssetSource(require('@/assets/club-events/generation-pairs.svg')),
+  fixtureArrow: Image.resolveAssetSource(require('@/assets/club-events/generation-arrow.svg')),
 }
 export const ROOT = '/club/events'
 export const replace = (path: string) => router.replace(path as Href)
@@ -74,7 +76,7 @@ export function Shell({ title, children, footer, back, headerAction, hub = false
       {refresh ? <RefreshableScrollView ref={scrollRef} style={s.scroll} contentContainerStyle={contentStyle} alwaysBounceVertical
         keyboardShouldPersistTaps="handled" refreshing={refresh.refreshing} onRefresh={refresh.onRefresh}>{children}</RefreshableScrollView>
         : <ScrollView ref={scrollRef} style={s.scroll} contentContainerStyle={contentStyle} keyboardShouldPersistTaps="handled">{children}</ScrollView>}
-      {footer && <View style={[s.footer, wizard && { paddingBottom: Math.max(24, insets.bottom) }]}>{footer}</View>}
+      {footer && <View style={[hub ? s.hubFooter : s.footer, wizard && { paddingBottom: Math.max(24, insets.bottom) }]}>{footer}</View>}
       {!wizard && <ClubBottomNav selectedLabel="Eventos" onDashboard={() => replace('/dashboard')}
         onClub={() => replace('/club/settings')} bottomInset={insets.bottom} />}
     </KeyboardAvoidingView>
@@ -129,6 +131,7 @@ export const s = StyleSheet.create({
   menuDivider: { marginTop: 8, borderTopWidth: 1, borderTopColor: '#e7e7e8', paddingTop: 8 },
   wizardContent: { paddingHorizontal: 32 },
   footer: { paddingHorizontal: 32, paddingBottom: 24, paddingTop: 16 },
+  hubFooter: { paddingHorizontal: 16, paddingVertical: 12 },
   button: { height: 48, borderRadius: 8 },
   soft: { height: 48, borderRadius: 8, borderWidth: 0, backgroundColor: '#f8f8e9' },
   danger: { height: 48, borderRadius: 8, borderWidth: 0, backgroundColor: '#fdecec' },
