@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { BackHandler, Modal, Pressable, Text, View } from 'react-native'
+import { BackHandler, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
-import { EventIcon, ROOT, Shell, push, replace, s, useManualRefresh } from './EventShell'
+import { Copy, EventIcon, ROOT, Shell, push, replace, s, useManualRefresh } from './EventShell'
 import { divisionApi } from './division-api'
 import { useDivisionEntries } from './club-pair-registration'
 import { DivisionRegistration } from './DivisionRegistration'
@@ -15,6 +15,7 @@ import {
 import { Banner, CardAction, CardActions, CatalogState, CriterionFields, DivisionCard, LimitBanner, QuotaFields, d } from './division-ui'
 import { statusLabels, type ClubEventDetail } from './event-model'
 import { categoryCount } from './hub-model'
+import { pairsLabel } from './tournament-generation'
 import { detailKey, listKey, useEventDetail } from './use-club-events'
 import { divisionsKey, limitKey, useCatalog, useDivisionLimit, useDivisions } from './use-divisions'
 
@@ -72,7 +73,8 @@ export function DivisionsSection({ clubId, event }: { clubId: string; event: Clu
     {cancelled && <Banner tone="success" title="Categoría cancelada">Historial conservado. Las demás categorías no cambian.</Banner>}
     <View style={s.categoryHeader}>
       <Text accessibilityRole="header" className="font-inter-600" style={s.sectionTitle}>Categorías</Text>
-      {divisions.data && active.length > 0 && <Text className="font-sans" style={d.hint}>{categoryCount(active.length)}</Text>}
+      {divisions.data && active.length > 0 && !['INSCRIPTION_CLOSED', 'IN_PROGRESS'].includes(event.status)
+        && <Text className="font-sans" style={d.hint}>{categoryCount(active.length)}</Text>}
     </View>
     {divisions.isPending && <Banner tone="loading" title="Cargando categorías">Estamos consultando la configuración del evento.</Banner>}
     {divisions.isError && <>
@@ -87,6 +89,29 @@ export function DivisionsSection({ clubId, event }: { clubId: string; event: Clu
     </View>}
     {active.map(division => {
       const title = savedTitle(division)
+      const fixture = division.status === 'IN_PROGRESS' || division.status === 'FINISHED'
+      if (fixture || event.status === 'INSCRIPTION_CLOSED') {
+        const target = base + '/' + division.id + (fixture ? '/matches' : '')
+        const pending = division.status === 'IN_PROGRESS' && event.schedulingMode === 'MANUAL'
+          && (division.unscheduledMatchCount ?? 0) > 0
+        return <View key={division.id} style={s.eventCard}>
+          <Pressable accessibilityRole="button" accessibilityLabel={title + (fixture ? ', Ver fixture' : ', Consultar categoría')}
+            onPress={() => push(target)} style={fixtureStyles.card}>
+            <View style={fixtureStyles.body}>
+              <Copy strong>{title}</Copy>
+              <View style={s.row}>
+                <EventIcon name="fixturePairs" /><Copy muted>{pairsLabel(division, !fixture)}
+                  {fixture && !pending && <Text className="font-inter-600" style={s.link}> · Ver fixture</Text>}
+                </Copy>
+              </View>
+            </View>
+            <EventIcon name="fixtureArrow" />
+          </Pressable>
+          {pending && <View style={fixtureStyles.action}>
+            <Button size="lg" style={fixtureStyles.button} onPress={() => push(target + '/unscheduled')}>Asignar horarios</Button>
+          </View>}
+        </View>
+      }
       return <View key={division.id} style={d.gap8}>
         <DivisionCard title={title} maxPairs={division.maxPairs} type={criterionLabel(division)} substitutes={division.substitutesAllowed} />
         <CardActions>
@@ -116,6 +141,13 @@ export function DivisionsSection({ clubId, event }: { clubId: string; event: Clu
       done={() => { setCancelling(null); setCancelled(true); void refresh() }} />}
   </View>
 }
+
+const fixtureStyles = StyleSheet.create({
+  card: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 15, gap: 12 },
+  body: { flex: 1, gap: 8 },
+  action: { paddingHorizontal: 15, paddingBottom: 15 },
+  button: { height: 40, borderRadius: 8, backgroundColor: '#c9cf38' },
+})
 
 function CancelDivisionDialog({ clubId, eventId, division, close, done }: {
   clubId: string; eventId: string; division: Division; close: () => void; done: () => void

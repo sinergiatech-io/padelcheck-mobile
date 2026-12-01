@@ -42,7 +42,13 @@ test('only club activity may reach club management routes on both platforms', ()
 })
 test('event hub category routes stay reachable for club activity only', () => {
   for (const platform of ['web', 'native']) {
-    for (const path of ['/club/events/e1/divisions/new', '/club/events/e1/divisions/d1', '/club/events/e1/divisions/d1/edit']) {
+    for (const path of [
+      '/club/events/e1/divisions/new',
+      '/club/events/e1/divisions/d1',
+      '/club/events/e1/divisions/d1/edit',
+      '/club/events/e1/divisions/d1/matches',
+      '/club/events/e1/divisions/d1/matches/unscheduled',
+    ]) {
       assert.equal(guardRedirect(platform, { kind: 'club', clubId: 'c1' }, path), null)
       assert.equal(guardRedirect(platform, { kind: 'player' }, path), platform === 'web' ? '/app/events' : '/events')
     }

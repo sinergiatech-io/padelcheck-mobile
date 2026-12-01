@@ -20,7 +20,10 @@ import { detailKey, listKey, useEventDetail, useEventList, useEventSearch, useEv
 import { Copy, EventIcon, Field, eventIcons, Icon, Notice, ROOT, Retry, Shell, push, replace, s, useManualRefresh } from './EventShell'
 import { DivisionWizard } from './DivisionWizard'
 import { DivisionScreen, DivisionsSection, useHubRefetch } from './DivisionsSection'
-import { initialPlan, resumePlan, type DivisionPlan } from './division-model'
+import { DivisionFixture } from './DivisionFixture'
+import { TournamentGenerationDialog } from './TournamentGenerationDialog'
+import { activeDivisions, initialPlan, resumePlan, type DivisionPlan } from './division-model'
+import { useDivisions } from './use-divisions'
 
 export function ClubEventsScreen() {
   const params = useLocalSearchParams<{ eventId?: string; parts?: string[] }>()
@@ -35,7 +38,7 @@ export function ClubEventsScreen() {
   const inactive = context.clubStatus === 'INACTIVE'
   if (params.eventId === 'new') return inactive ? <Redirect href="/club/events" /> : <Wizard key={clubId} clubId={clubId} />
   const parts = Array.isArray(params.parts) ? params.parts : params.parts ? [params.parts] : []
-  if (params.eventId) return <EventScreen key={clubId + ':' + params.eventId + ':' + parts.join('/')} clubId={clubId} eventId={params.eventId} parts={parts} />
+  if (params.eventId) return <EventScreen key={clubId + ':' + params.eventId + ':' + parts.join('/')} clubId={clubId} eventId={params.eventId} parts={parts} inactive={inactive} />
   return <EventList key={clubId} clubId={clubId} inactive={inactive} />
 }
 
@@ -103,26 +106,45 @@ function divisionRoute(parts: string[]) {
   return { divisionId: parts[1], mode: parts.length === 3 ? 'edit' as const : 'view' as const }
 }
 
-function EventScreen({ clubId, eventId, parts }: { clubId: string; eventId: string; parts: string[] }) {
+function EventScreen({ clubId, eventId, parts, inactive }: { clubId: string; eventId: string; parts: string[]; inactive: boolean }) {
   const query = useEventDetail(clubId, eventId)
   const refresh = useManualRefresh(useHubRefetch(clubId, eventId))
   const event = query.data
   if (event && parts[0] === 'edit' && event.status === 'DRAFT') return <Wizard clubId={clubId} event={event} />
+  const fixture = parts[0] === 'divisions' && parts[2] === 'matches'
+    && (parts.length === 3 || (parts.length === 4 && parts[3] === 'unscheduled'))
+  if (event && fixture) return <DivisionFixture key={parts.join('/')} clubId={clubId} event={event}
+    divisionId={parts[1]} initiallyUnscheduled={parts[3] === 'unscheduled'} />
   const division = divisionRoute(parts)
   if (event && division) return <DivisionScreen clubId={clubId} event={event} divisionId={division.divisionId} mode={division.mode} />
   const loadError = query.isError && <View style={s.hubGap}>
     <Notice error><Text className="font-inter-600">No pudimos cargar el evento</Text>{'\n'}Volvé a intentar para ver su información.</Notice>
     <Button style={s.button} onPress={() => void query.refetch()}>Reintentar</Button>
   </View>
-  if (event) return <EventHub clubId={clubId} event={event} loadError={loadError} refresh={refresh} />
+  if (event) return <EventHub clubId={clubId} event={event} loadError={loadError} refresh={refresh} inactive={inactive} />
   return <Shell title="Gestión del evento" hub refresh={refresh} back={() => replace(ROOT)}>
     {query.isPending && <View accessible accessibilityLabel="Cargando evento" style={s.hubSkeleton} />}
     {loadError}
   </Shell>
 }
 
-function HubSummary({ event }: { event: ClubEventDetail }) {
+function HubSummary({ event, schedulesPending }: { event: ClubEventDetail; schedulesPending: boolean }) {
   const venue = [event.venues.map(item => item.name).join(' y '), venueLocation(event.venues)].filter(Boolean).join(' · ')
+  if (event.status === 'INSCRIPTION_CLOSED' || event.status === 'IN_PROGRESS') {
+    return <View style={s.eventCard}>
+      <LinearGradient colors={['#e6e9a3', '#eef0c1']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={generationStyles.cover}>
+        {schedulesPending && <View style={generationStyles.pending}><Text className="font-sans" style={generationStyles.pendingText}>Horarios a definir</Text></View>}
+        <View style={[s.badge, s.openBadge]}><Copy small>{statusLabels[event.status]}</Copy></View>
+      </LinearGradient>
+      <View style={generationStyles.summary}>
+        <Copy strong>{event.name}</Copy>
+        <Copy muted>{[venue, eventDates(event.startDate, event.endDate)].filter(Boolean).join(' · ')}</Copy>
+        <Text className="font-sans" style={generationStyles.note}>{event.status === 'INSCRIPTION_CLOSED' ? 'Listo para generar zonas y cuadro.'
+          : schedulesPending ? 'Torneo generado sin horarios.'
+            : event.schedulingMode === 'AUTO' ? 'Torneo generado. Los partidos ya tienen horario.' : 'Torneo generado.'}</Text>
+      </View>
+    </View>
+  }
   return <View style={[s.eventCard, s.hubSummary]}>
     <View style={s.summaryTop}>
       <Text className="font-inter-600" style={[s.strong, s.flex]}>{event.name}</Text>
@@ -134,8 +156,9 @@ function HubSummary({ event }: { event: ClubEventDetail }) {
   </View>
 }
 
-function EventHub({ clubId, event, loadError, refresh }: {
-  clubId: string; event: ClubEventDetail; loadError: ReactNode; refresh: { refreshing: boolean; onRefresh: () => void }
+function EventHub({ clubId, event, loadError, refresh, inactive }: {
+  clubId: string; event: ClubEventDetail; loadError: ReactNode; inactive: boolean;
+  refresh: { refreshing: boolean; onRefresh: () => void }
 }) {
   const cache = useQueryClient()
   const insets = useSafeAreaInsets()
@@ -145,6 +168,12 @@ function EventHub({ clubId, event, loadError, refresh }: {
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
+  const [generation, setGeneration] = useState(false)
+  const divisions = useDivisions(clubId, event.id)
+  const active = activeDivisions(divisions.data ?? [])
+  const canGenerate = !inactive && event.status === 'INSCRIPTION_CLOSED'
+  const schedulesPending = event.status === 'IN_PROGRESS' && event.schedulingMode === 'MANUAL'
+    && active.some(division => division.status === 'IN_PROGRESS' && (division.unscheduledMatchCount ?? 0) > 0)
   const pending = useRef(false)
   const notice = hubNotice(event)
   const editable = event.status === 'DRAFT'
@@ -170,24 +199,28 @@ function EventHub({ clubId, event, loadError, refresh }: {
     }
   }
 
-  return <Shell title="Gestión del evento" hub back={() => replace(ROOT)} refresh={refresh} scrollRef={scroll}
+  return <Shell title={canGenerate || event.status === 'IN_PROGRESS' ? event.name : 'Gestión del evento'}
+    hub back={() => replace(ROOT)} refresh={refresh} scrollRef={scroll}
+    footer={canGenerate && <Button size="lg" style={generationStyles.button} disabled={!divisions.isSuccess || active.length === 0}
+      onPress={() => setGeneration(true)}>Generar torneo</Button>}
     headerAction={cancellable && <Pressable accessibilityRole="button" accessibilityLabel="Acciones del evento"
       accessibilityState={{ expanded: sheet }} onPress={() => setSheet(true)} style={s.more}>
       <EventIcon name="hubMenu" />
     </Pressable>}>
     {loadError}
-    <HubSummary event={event} />
+    <HubSummary event={event} schedulesPending={schedulesPending} />
     {notice && <View accessibilityLiveRegion="polite" style={[s.notice, notice.tone === 'warning' ? s.hubWarning : s.hubNeutral]}>
       <EventIcon name={notice.tone === 'warning' ? 'hubCalendarNotice' : 'hubCancelled'} />
       <View style={s.flex}><Text className="font-inter-600" style={s.copy}>{notice.title}</Text>
         <Copy small muted>{notice.detail}</Copy></View>
     </View>}
-    {event.schedulingMode && <Copy muted>Programación {event.schedulingMode === 'AUTO' ? 'automática' : 'manual'}</Copy>}
     <EventRegistrationControls key={clubId + '/' + event.id} clubId={clubId} event={event}
       manage={() => scroll.current?.scrollTo({ y: categoriesOffset.current })} />
     <View onLayout={({ nativeEvent }) => { categoriesOffset.current = nativeEvent.layout.y }}>
       <DivisionsSection clubId={clubId} event={event} />
     </View>
+    {generation && canGenerate && <TournamentGenerationDialog clubId={clubId} event={event} divisions={active}
+      close={() => setGeneration(false)} />}
     <Modal visible={sheet || confirm} transparent animationType="fade" onRequestClose={() => {
       if (!busy) { setConfirm(false); setSheet(false) }
     }}>
@@ -230,6 +263,16 @@ function EventHub({ clubId, event, loadError, refresh }: {
     </Modal>
   </Shell>
 }
+
+const generationStyles = StyleSheet.create({
+  cover: { height: 100, borderRadius: 16, flexDirection: 'row', justifyContent: 'flex-end',
+    alignItems: 'flex-start', flexWrap: 'wrap', gap: 8, padding: 12 },
+  summary: { gap: 4, paddingHorizontal: 15, paddingTop: 12, paddingBottom: 18 },
+  pending: { borderRadius: 8, borderWidth: 1, borderColor: '#ffdca8', backgroundColor: '#fff5e7', paddingHorizontal: 8, paddingVertical: 3 },
+  pendingText: { fontSize: 12, lineHeight: 16, color: '#755400' },
+  note: { fontSize: 12, lineHeight: 16, color: '#855f00' },
+  button: { height: 40, borderRadius: 8, backgroundColor: '#c9cf38' },
+})
 
 function EventAction({ icon, label, detail, destructive = false, onPress }: {
   icon: keyof typeof eventIcons; label: string; detail: string; destructive?: boolean; onPress?: () => void
