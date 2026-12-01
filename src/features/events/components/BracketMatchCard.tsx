@@ -1,130 +1,55 @@
-import { CalendarDays, Clock, MapPin } from 'lucide-react-native'
-import { Text, View } from 'react-native'
-import type { BracketKnockoutMatch, BracketTeamRow } from '@/features/events/types'
+import { Image, Text, View } from 'react-native'
+import { SvgUri } from 'react-native-svg'
+import type { FixtureMatch } from '@/features/club/events/match-fixture'
+import { bracketMatchCard } from '../category-bracket'
+import { BRACKET_CARD_HEIGHT, BRACKET_CARD_WIDTH, BRACKET_SCORE_ROW_HEIGHT } from './bracket-layout.constants'
 
-const BORDER = '#676767'
-const SCORE_COL_WIDTH = 28
-const NAMES_COL_WIDTH = 204
-const ROW_HEIGHT = 52
-const CARD_WIDTH = 288
+const calendar = require('@/assets/category-matches/calendar.svg')
+const clock = require('@/assets/category-matches/clock.svg')
+const pin = require('@/assets/category-matches/pin.svg')
 
-function isSetWinner(setIndex: number, side: 'A' | 'B', teamA: BracketTeamRow, teamB: BracketTeamRow) {
-  const scoreA = teamA.sets[setIndex]
-  const scoreB = teamB.sets[setIndex]
-  if (scoreA === scoreB) return false
-  return side === 'A' ? scoreA > scoreB : scoreB > scoreA
+function DetailIcon({ source }: { source: number }) {
+  return <SvgUri uri={Image.resolveAssetSource(source)?.uri ?? null} />
 }
 
-function TeamNames({ team, isWinner }: { team: BracketTeamRow; isWinner: boolean }) {
-  const nameClass = isWinner ? 'font-inter-600 text-[#8f9328]' : 'font-sans text-dark-900'
-
+export function BracketMatchCard({ match }: { match: FixtureMatch }) {
+  const { rows, schedule, location, status } = bracketMatchCard(match)
   return (
-    <>
-      <Text className={`text-body-sm leading-[18px] ${nameClass}`} numberOfLines={1}>
-        {team.player1}
-      </Text>
-      <Text className={`text-body-sm leading-[18px] ${nameClass}`} numberOfLines={1}>
-        {team.player2}
-      </Text>
-    </>
-  )
-}
-
-function ScoreRow({
-  team,
-  opponent,
-  side,
-  isWinner,
-  showBottomBorder,
-}: {
-  team: BracketTeamRow
-  opponent: BracketTeamRow
-  side: 'A' | 'B'
-  isWinner: boolean
-  showBottomBorder: boolean
-}) {
-  const teamA = side === 'A' ? team : opponent
-  const teamB = side === 'B' ? team : opponent
-
-  return (
-    <View
-      className="flex-row"
-      style={{
-        height: ROW_HEIGHT,
-        borderBottomWidth: showBottomBorder ? 1 : 0,
-        borderColor: BORDER,
-      }}
-    >
-      <View
-        className="justify-center p-2"
-        style={{
-          width: NAMES_COL_WIDTH,
-          height: ROW_HEIGHT,
-          borderRightWidth: 1,
-          borderColor: BORDER,
-        }}
-      >
-        <TeamNames team={team} isWinner={isWinner} />
-      </View>
-      {team.sets.map((score, index) => (
-        <View
-          key={index}
-          className="items-center justify-center p-2"
-          style={{
-            width: SCORE_COL_WIDTH,
-            height: ROW_HEIGHT,
-            borderRightWidth: index < 2 ? 1 : 0,
-            borderColor: BORDER,
-          }}
-        >
-          <Text
-            className={`text-body-sm leading-[18px] text-dark-900 ${isSetWinner(index, side, teamA, teamB) ? 'font-inter-600' : 'font-sans'}`}
-          >
-            {score}
-          </Text>
+    <View className="overflow-hidden rounded-2xl border border-[#676767] bg-surface" style={{ width: BRACKET_CARD_WIDTH, height: BRACKET_CARD_HEIGHT }}>
+      {rows.map(row => (
+        <View key={row.side} className="flex-row border-b border-[#676767]" style={{ height: BRACKET_SCORE_ROW_HEIGHT }}>
+          <View className="flex-1 justify-center px-2">
+            {row.names.map((name, index) => (
+              <Text key={index} numberOfLines={1} className={`text-body-sm leading-5 ${row.winner ? 'font-inter-600 text-[#8f9328]' : 'font-inter-500 text-dark-900'}`}>
+                {name}
+              </Text>
+            ))}
+          </View>
+          {row.scores.map(({ score, won }, index) => (
+            <View key={index} className="w-7 items-center justify-center border-l border-[#676767]">
+              <Text className={`text-body-sm text-dark-900 ${won ? 'font-inter-600' : 'font-inter-500'}`}>{score ?? '–'}</Text>
+            </View>
+          ))}
         </View>
       ))}
-    </View>
-  )
-}
-
-export function BracketMatchCard({ match }: { match: BracketKnockoutMatch }) {
-  return (
-    <View
-      className="overflow-hidden rounded-2xl bg-surface"
-      style={{ width: CARD_WIDTH, borderWidth: 1, borderColor: BORDER }}
-    >
-      <ScoreRow
-        team={match.teamA}
-        opponent={match.teamB}
-        side="A"
-        isWinner={match.winnerSide === 'A'}
-        showBottomBorder
-      />
-      <ScoreRow
-        team={match.teamB}
-        opponent={match.teamA}
-        side="B"
-        isWinner={match.winnerSide === 'B'}
-        showBottomBorder
-      />
-      <View className="p-2">
-        <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1">
-          <View className="flex-row items-center gap-2">
-            <CalendarDays size={16} color="#676767" />
-            <Text className="font-sans text-body-sm text-[#676767]">{match.dateLabel}</Text>
-          </View>
-          <View className="flex-row items-center gap-2">
-            <Clock size={16} color="#676767" />
-            <Text className="font-sans text-body-sm text-[#676767]">{match.timeLabel}</Text>
-          </View>
+      <View className="gap-1 px-2 py-2">
+        <View className="flex-row items-center gap-2">
+          <DetailIcon source={calendar} />
+          {schedule && (
+            <>
+              <Text className="font-inter-500 text-body-sm text-[#676767]">{schedule.date}</Text>
+              <DetailIcon source={clock} />
+              <Text className="font-inter-500 text-body-sm text-[#676767]">{schedule.time}</Text>
+            </>
+          )}
+          {status && <Text className={schedule ? 'font-inter-500 text-caption text-[#676767]' : 'font-inter-500 text-body-sm text-[#676767]'}>{status}</Text>}
         </View>
-        <View className="mt-1 flex-row items-center gap-2">
-          <MapPin size={16} color="#676767" />
-          <Text className="flex-1 font-sans text-body-sm text-[#676767]" numberOfLines={1}>
-            {match.venueLabel}
-          </Text>
-        </View>
+        {!!location && (
+          <View className="flex-row items-center gap-2">
+            <DetailIcon source={pin} />
+            <Text numberOfLines={1} className="flex-1 font-inter-500 text-body-sm text-[#676767]">{location}</Text>
+          </View>
+        )}
       </View>
     </View>
   )

@@ -49,3 +49,14 @@ test('omitted BYEs do not shift a visible match to the wrong branch', () => {
   assert.ok(rounds[0].matches.every(item => item.parent === 1))
   assert.ok(rounds[0].connectors.every(connector => connector.endsWith('V692 H40')))
 })
+
+test('a playable match beside a BYE connects to its own semifinal in the player bracket', () => {
+  const match = (roundNumber, matchNumber) => ({ stageType: 'ELIMINATION', roundNumber, matchNumber })
+  const rounds = roundsFor([match(3, 16), match(1, 13), match(2, 15), match(2, 14), match(1, 11)])
+  const layout = bracketLayout(rounds, { slotHeight: 188, anchor: 86, connectorWidth: 89, cornerRadius: 16 })
+  assert.deepEqual(layout.rounds[0].matches.map(({ top, parent }) => [top, parent]), [[188, 0], [564, 1]])
+  assert.deepEqual(layout.rounds[0].connectors, [
+    'M0 274 H28.5 Q44.5 274 44.5 258 V180 H89',
+    'M0 650 H28.5 Q44.5 650 44.5 634 V556 H89',
+  ])
+})

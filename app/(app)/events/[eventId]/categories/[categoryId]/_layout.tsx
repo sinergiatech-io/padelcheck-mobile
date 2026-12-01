@@ -20,10 +20,12 @@ export default function EventCategoryLayout() {
   const registrationsTab = activeTab === 'inscripciones'
   const matchesTab = activeTab === 'partidos'
   const qualifierTab = activeTab === 'clasificatoria'
+  const bracketsTab = activeTab === 'cuadros'
   const publishedMatches = !!event && hasPublishedMatches(event.status)
   const matches = useCategoryMatches(eventId, categoryId, matchesTab && !!category && publishedMatches)
-  const publishedQualifier = publishedMatches && !permission && !unavailable
-  const qualifier = useCategoryQualifier(eventId, categoryId, qualifierTab && !!category && publishedQualifier)
+  const publishedResults = publishedMatches && !permission && !unavailable
+  const qualifier = useCategoryQualifier(eventId, categoryId, qualifierTab && !!category && publishedResults)
+  const bracket = useCategoryMatches(eventId, categoryId, bracketsTab && !!category && publishedResults, 'ELIMINATION')
   const entries = useDivisionEntries(eventId, categoryId, registrationsTab && Boolean(category))
   const { refreshing, onRefresh } = useRefreshControl(async () => {
     if (!eventId || permission || unavailable) return
@@ -32,8 +34,10 @@ export default function EventCategoryLayout() {
       await Promise.all([detail, entries.refetch({ cancelRefetch: false })])
     } else if (matchesTab && category && publishedMatches) {
       await Promise.all([detail, matches.refetch({ cancelRefetch: false })])
-    } else if (qualifierTab && category && publishedQualifier && !matchAccessDenied(qualifier.error)) {
+    } else if (qualifierTab && category && publishedResults && !matchAccessDenied(qualifier.error)) {
       await Promise.all([detail, qualifier.refetch({ cancelRefetch: false })])
+    } else if (bracketsTab && category && publishedResults && !matchAccessDenied(bracket.error)) {
+      await Promise.all([detail, bracket.refetch({ cancelRefetch: false })])
     } else {
       await detail
     }
@@ -75,7 +79,8 @@ export default function EventCategoryLayout() {
       matches={matches}
       publishedMatches={publishedMatches}
       qualifier={qualifier}
-      publishedQualifier={publishedQualifier}
+      bracket={bracket}
+      publishedResults={publishedResults}
       detailError={query.error}
     >
       <Slot />

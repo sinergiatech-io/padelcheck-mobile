@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router'
+import { useCallback, useEffect, useRef, type ComponentRef } from 'react'
 import { Pressable, ScrollView, Text } from 'react-native'
 import { cn } from '@/lib/utils'
 import { CATEGORY_TABS, CATEGORY_TAB_LABELS, eventCategoryTabPath } from '../category-routes'
@@ -13,9 +14,16 @@ type CategoryTabsProps = {
 
 export function CategoryTabs({ eventId, categoryId, activeTab }: CategoryTabsProps) {
   const router = useRouter()
+  const tabs = useRef<ComponentRef<typeof ScrollView>>(null)
+  const revealBracketTab = useCallback(() => {
+    if (activeTab === 'cuadros') tabs.current?.scrollToEnd({ animated: false })
+  }, [activeTab])
+  useEffect(revealBracketTab, [revealBracketTab])
 
   return (
     <ScrollView
+      ref={tabs}
+      onContentSizeChange={revealBracketTab}
       horizontal
       showsHorizontalScrollIndicator={false}
       className="border-t border-b border-[#b6b5b7] bg-surface"

@@ -1,8 +1,8 @@
-/** Layout compartido del cuadro eliminatorio — Figma 467:3246. */
-export const BRACKET_SCORE_ROW_HEIGHT = 52
-export const BRACKET_MATCH_CARD_FOOTER_HEIGHT = 60
-export const BRACKET_MATCH_CARD_HEIGHT = BRACKET_SCORE_ROW_HEIGHT * 2 + BRACKET_MATCH_CARD_FOOTER_HEIGHT
-/** Gap entre parejas (y entre partidos en la ronda inicial). */
-export const BRACKET_PAIR_GAP = 16
-export const BRACKET_COLUMN_WIDTH = 379
-export const BRACKET_MATCHS_WIDTH = 304
+// KAN-64 bracket card and column geometry at the 402 px design viewport.
+export const BRACKET_CARD_WIDTH = 288
+export const BRACKET_CARD_INSET = 22
+export const BRACKET_NEXT_ROUND_INSET = 8
+export const BRACKET_COLUMN_WIDTH = 377
+export const BRACKET_SCORE_ROW_HEIGHT = 55
+export const BRACKET_CARD_HEIGHT = 172
+export const BRACKET_MATCH_GAP = 16
