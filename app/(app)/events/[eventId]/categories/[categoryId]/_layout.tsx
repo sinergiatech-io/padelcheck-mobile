@@ -6,6 +6,7 @@ import { EventDetailNotice, EventDetailSkeleton } from '@/features/events/compon
 import { EventMobileHeader } from '@/features/events/components/EventMobileHeader'
 import { findEventCategory, getCategoryTabFromPathname } from '@/features/events/category-routes'
 import { useEventQuery } from '@/features/events/hooks/use-event-query'
+import { hasPublishedMatches, useCategoryMatches } from '@/features/events/api/category-matches.api'
 import { useDivisionEntries } from '@/features/events/api/registration.api'
 import { useRefreshControl } from '@/hooks/use-refresh-control'
 
@@ -16,12 +17,17 @@ export default function EventCategoryLayout() {
   const category = findEventCategory(event, categoryId)
   const activeTab = getCategoryTabFromPathname(pathname)
   const registrationsTab = activeTab === 'inscripciones'
+  const matchesTab = activeTab === 'partidos'
+  const publishedMatches = !!event && hasPublishedMatches(event.status)
+  const matches = useCategoryMatches(eventId, categoryId, matchesTab && !!category && publishedMatches)
   const entries = useDivisionEntries(eventId, categoryId, registrationsTab && Boolean(category))
   const { refreshing, onRefresh } = useRefreshControl(async () => {
     if (!eventId || permission || unavailable) return
     const detail = query.refetch({ cancelRefetch: false })
     if (registrationsTab && category) {
       await Promise.all([detail, entries.refetch({ cancelRefetch: false })])
+    } else if (matchesTab && category && publishedMatches) {
+      await Promise.all([detail, matches.refetch({ cancelRefetch: false })])
     } else {
       await detail
     }
@@ -60,6 +66,8 @@ export default function EventCategoryLayout() {
       refreshing={refreshing}
       onRefresh={onRefresh}
       entries={entries}
+      matches={matches}
+      publishedMatches={publishedMatches}
       detailError={query.error}
     >
       <Slot />
