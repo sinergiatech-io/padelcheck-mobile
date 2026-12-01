@@ -42,36 +42,3 @@ export function pairsLabel(division: Division, confirmed: boolean) {
   if (count === 1) return confirmed ? '1 pareja confirmada' : '1 pareja'
   return count + (confirmed ? ' parejas confirmadas' : ' parejas')
 }
-
-type FixturePlayer = { firstName: string; lastName: string }
-type FixturePair = { player1: FixturePlayer; player2: FixturePlayer }
-
-export type FixtureMatch = {
-  id: string
-  stageType: 'GROUP_STAGE' | 'ELIMINATION'
-  zoneNumber: number | null
-  roundNumber: number | null
-  matchNumber: number
-  status: 'UNSCHEDULED' | 'SCHEDULED' | 'IN_PROGRESS' | 'FINISHED' | 'WALKOVER' | 'CANCELLED'
-  scheduledStartAt: string | null
-  court: { name: string } | null
-  venue: { name: string } | null
-  homePair: FixturePair | null
-  awayPair: FixturePair | null
-  result: { sets: { homeGames: number; awayGames: number }[] } | null
-}
-
-export const matchStatus: Record<FixtureMatch['status'], string> = {
-  UNSCHEDULED: 'Sin programar', SCHEDULED: 'Programado', IN_PROGRESS: 'En curso',
-  FINISHED: 'Finalizado', WALKOVER: 'Walkover', CANCELLED: 'Cancelado',
-}
-
-export function pairLabel(pair: FixturePair | null) {
-  return pair ? [pair.player1, pair.player2].map(player => player.firstName + ' ' + player.lastName).join(' / ') : 'Pareja a confirmar'
-}
-
-export function matchSlot(start: string) {
-  return new Intl.DateTimeFormat('es-AR', {
-    dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires',
-  }).format(new Date(start))
-}

@@ -21,6 +21,7 @@ export type Division = {
   maxPairs: number
   confirmedPairCount?: number | null
   unscheduledMatchCount?: number | null
+  thirdSetMode?: 'NORMAL_SET' | 'SUPER_TIEBREAK' | null
   substitutesAllowed: boolean
   status: DivisionStatus
   cancelledAt: string | null

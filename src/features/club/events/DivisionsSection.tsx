@@ -51,7 +51,7 @@ export function useHubRefetch(clubId: string, eventId: string) {
 }
 
 /** Hub «Categorías» (KAN-254 vocabulary): loading, error + retry, empty, one/many, cancelled history. */
-export function DivisionsSection({ clubId, event }: { clubId: string; event: ClubEventDetail }) {
+export function DivisionsSection({ clubId, event, inactive }: { clubId: string; event: ClubEventDetail; inactive: boolean }) {
   const admin = useAdmin(clubId)
   const editable = event.status === 'DRAFT'
   const divisions = useDivisions(clubId, event.id)
@@ -92,7 +92,7 @@ export function DivisionsSection({ clubId, event }: { clubId: string; event: Clu
       const fixture = division.status === 'IN_PROGRESS' || division.status === 'FINISHED'
       if (fixture || event.status === 'INSCRIPTION_CLOSED') {
         const target = base + '/' + division.id + (fixture ? '/matches' : '')
-        const pending = division.status === 'IN_PROGRESS' && event.schedulingMode === 'MANUAL'
+        const pending = !inactive && division.status === 'IN_PROGRESS' && event.schedulingMode === 'MANUAL'
           && (division.unscheduledMatchCount ?? 0) > 0
         return <View key={division.id} style={s.eventCard}>
           <Pressable accessibilityRole="button" accessibilityLabel={title + (fixture ? ', Ver fixture' : ', Consultar categoría')}
