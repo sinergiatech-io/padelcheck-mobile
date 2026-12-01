@@ -1,6 +1,6 @@
 import { pairLabel, roundsFor, scheduleLabel, type FixtureMatch } from '@/features/club/events/match-fixture'
 
-const matchStatus = {
+export const categoryMatchStatus = {
   UNSCHEDULED: { label: 'Sin programar', color: '#eef0c1' },
   SCHEDULED: { label: 'Programado', color: '#baedcd' },
   IN_PROGRESS: { label: 'En curso', color: '#629bf8' },
@@ -30,7 +30,7 @@ export function categoryMatchCards(matches: FixtureMatch[]) {
       phaseColor: groupStage ? '#eef0c1' : round === 'Final' ? '#c9cf38' : '#dbdf7a',
       schedule: match.scheduledStartAt ? scheduleLabel(match.scheduledStartAt) : null,
       location: [match.venue?.name, match.court?.name].filter(Boolean).join(' - '),
-      status: matchStatus[match.status],
+      status: categoryMatchStatus[match.status],
       rows: [
         { side: 'home', pair: match.homePair },
         { side: 'away', pair: match.awayPair },

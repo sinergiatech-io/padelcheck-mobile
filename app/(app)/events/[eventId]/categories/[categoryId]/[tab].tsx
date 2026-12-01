@@ -12,7 +12,7 @@ export default function EventCategoryTabScreen() {
   if (!eventId || !event || !category || !tab) return null
   if (!isCategoryTab(tab)) return <Redirect href={eventCategoryTabPath(eventId, categoryId, 'inscripciones')} />
   if (tab === 'inscripciones') return <EnrollmentModalAutoOpen allowed={canOpenEventEnrollment(event, category)} />
-  if (tab === 'partidos') return null
+  if (tab === 'partidos' || tab === 'clasificatoria') return null
 
   return (
     <View className="gap-2 rounded-2xl border border-divider bg-surface p-4">

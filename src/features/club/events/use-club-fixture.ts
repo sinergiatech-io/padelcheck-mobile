@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { categoryQualifierKey } from '@/features/events/api/category-qualifier.api'
 import { clubEvents } from './event-api'
 import type { ClubEventDetail } from './event-model'
 import { fixtureReadDenied, matchError, zonesFor, type MatchOperation, type MatchWrite } from './match-fixture'
@@ -50,11 +51,13 @@ export function useClubFixture(clubId: string, event: ClubEventDetail, divisionI
     setBusy(true)
     setError(null)
     const key = fixtureKey(clubId, event.id, divisionId)
+    const qualifierKey = categoryQualifierKey(event.id, divisionId)
     try {
       const saved = await clubEvents.saveMatch(clubId, event.id, divisionId, operation.match.id, !!operation.match.result, write)
       await Promise.all([
         cache.cancelQueries({ queryKey: key }),
         cache.cancelQueries({ queryKey: standingsKey }),
+        cache.cancelQueries({ queryKey: qualifierKey }),
         cache.cancelQueries({ queryKey: divisionsKey(clubId, event.id) }),
       ])
       cache.setQueryData<typeof matches>(key, current => current?.map(match => match.id === saved.id ? saved : match))
@@ -62,6 +65,7 @@ export function useClubFixture(clubId: string, event: ClubEventDetail, divisionI
       await Promise.all([
         cache.invalidateQueries({ queryKey: key }),
         cache.invalidateQueries({ queryKey: standingsKey }),
+        cache.invalidateQueries({ queryKey: qualifierKey }),
         cache.invalidateQueries({ queryKey: divisionsKey(clubId, event.id) }),
         ...(write.kind === 'schedule' ? [] : [
           cache.invalidateQueries({ queryKey: detailKey(clubId, event.id) }),
