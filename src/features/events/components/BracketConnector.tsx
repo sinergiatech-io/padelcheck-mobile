@@ -1,23 +1,17 @@
 import Svg, { Path } from 'react-native-svg'
 
-type BracketConnectorProps = {
+import { BRACKET_CARD_WIDTH, BRACKET_COLUMN_WIDTH } from './bracket-layout.constants'
+
+export function BracketConnector({ paths, width, height, left }: {
+  paths: string[]
+  width: number
   height: number
-  /** Centro Y de cada brazo, relativo al top del par. */
-  arms: number[]
-}
-
-/** Líneas de unión entre rondas — brazos alineados al layout calculado. */
-export function BracketConnector({ height, arms }: BracketConnectorProps) {
-  if (arms.length < 2 || height <= 0) return null
-
-  const width = height > 280 ? 83 : 67
-  const forkX = width / 2
-  const midY = (arms[0] + arms[1]) / 2
-
+  left: number
+}) {
   return (
-    <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} fill="none">
-      <Path d={`M0 ${arms[0]} H${forkX} V${midY} H${width}`} stroke="#676767" strokeWidth={1} />
-      <Path d={`M0 ${arms[1]} H${forkX} V${midY}`} stroke="#676767" strokeWidth={1} />
+    <Svg pointerEvents="none" width={width} height={height} style={{ position: 'absolute', left, top: 0 }}
+      viewBox={`0 0 ${BRACKET_COLUMN_WIDTH - BRACKET_CARD_WIDTH} ${height}`} preserveAspectRatio="none" fill="none">
+      {paths.map(path => <Path key={path} d={path} stroke="#676767" />)}
     </Svg>
   )
 }

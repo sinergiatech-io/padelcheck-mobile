@@ -201,12 +201,13 @@ export function fixtureReadDenied(error: unknown) {
 
 
 /** Match numbers are consecutive across knockout rounds. BYE rows are omitted by the fixture API. */
-export function bracketLayout(rounds: ReturnType<typeof roundsFor>) {
+export function bracketLayout(
+  rounds: ReturnType<typeof roundsFor>,
+  { slotHeight = 244, anchor = 82, connectorWidth = 40, cornerRadius = 0 } = {},
+) {
   const final = rounds.at(-1)?.matches.at(-1)
   const lastRound = final?.roundNumber ?? 1
   const lastNumber = final?.matchNumber ?? 0
-  const slotHeight = 244
-  const anchor = 82
   const layouts = rounds.map(round => {
     const groupSize = 2 ** (round.number - 1)
     const firstNumber = lastNumber - (2 ** (lastRound - round.number + 1) - 2)
@@ -224,10 +225,19 @@ export function bracketLayout(rounds: ReturnType<typeof roundsFor>) {
     height,
     rounds: layouts.map((round, index) => {
       const next = layouts[index + 1]
-      const destinations = new Map(next?.matches.map(item => [item.match.matchNumber - next.firstNumber, item.top]))
+      const destinations = new Map(next?.number === round.number + 1
+        ? next.matches.map(item => [item.match.matchNumber - next.firstNumber, item.top])
+        : undefined)
       const connectors = round.matches.flatMap(item => {
         const destination = destinations.get(item.parent)
-        return destination == null ? [] : ['M0 ' + (item.top + anchor) + ' H20 V' + (destination + anchor) + ' H40']
+        if (destination == null) return []
+        const start = item.top + anchor
+        const end = destination + anchor
+        const fork = connectorWidth / 2
+        const radius = Math.min(cornerRadius, fork, Math.abs(end - start) / 2)
+        const direction = Math.sign(end - start)
+        if (!radius) return [`M0 ${start} H${fork} V${end} H${connectorWidth}`]
+        return [`M0 ${start} H${fork - radius} Q${fork} ${start} ${fork} ${start + direction * radius} V${end} H${connectorWidth}`]
       })
       return { ...round, connectors }
     }),
