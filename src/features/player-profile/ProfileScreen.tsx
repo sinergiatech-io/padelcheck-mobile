@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Image, Pressable, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { ChevronDown, Circle, EllipsisVertical, Mail, Pencil, Phone } from 'lucide-react-native'
+import { ChevronDown, EllipsisVertical, Mail, Pencil, Phone } from 'lucide-react-native'
+import { SvgUri } from 'react-native-svg'
 import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
-import { TrophyOutlineIcon } from '@/components/icons/TrophyIcon'
 import {
   BOTTOM_NAV_ACTIVE_COLOR, BOTTOM_NAV_INACTIVE_COLOR, BOTTOM_NAV_ICON_SIZE,
   BottomNavEventsIcon, BottomNavPlayersIcon, BottomNavProfileIcon, BottomNavTournamentsIcon,
@@ -22,6 +22,9 @@ const secondary = 'font-sans text-[13px] leading-5 text-[#605e64]'
 const calendarDate = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long', timeZone: 'UTC' })
 const month = new Intl.DateTimeFormat('es-AR', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const utcDate = (value: string) => new Date(value + 'T00:00:00Z')
+const matchesPlayedIcon = Image.resolveAssetSource(require('@/assets/player-profile/matches-played.svg'))?.uri
+const matchesWonIcon = Image.resolveAssetSource(require('@/assets/player-profile/matches-won.svg'))?.uri
+const cancelIcon = Image.resolveAssetSource(require('@/assets/category-matches/cancel.svg'))?.uri
 const playerTabs = [
   { path: '/events', label: 'Eventos', Icon: BottomNavEventsIcon },
   { path: '/my-tournaments', label: 'Mis Torneos', Icon: BottomNavTournamentsIcon },
@@ -113,7 +116,7 @@ export function PlayerProfileScreen({ playerId }: { playerId?: string }) {
       contentContainerStyle={{ padding: 16, paddingTop: 20, gap: 16, flexGrow: 1 }}>
       {saved === '1' && <Text accessibilityLiveRegion="polite" className="rounded-lg bg-[#f8f9e9] p-3 font-sans text-sm">Perfil actualizado</Text>}
       {query.isPending && <ProfileSkeleton />}
-      {query.isError && <ProfileError onRetry={() => { void query.refetch() }} />}
+      {query.isError && <ProfileError onRetry={() => { void query.refetch({ cancelRefetch: false }) }} />}
       {data && <>
         <View className="relative gap-3 rounded-[20px] bg-[#f8f9e9] p-4">
           <View className={'flex-row items-center gap-3 ' + (own ? 'pr-11' : '')}>
@@ -153,20 +156,20 @@ export function PlayerProfileScreen({ playerId }: { playerId?: string }) {
             <Text className={secondary}>{item.categoryName ?? 'Sin categoría'}{own && item.observed ? ' · Observado' : ''}</Text>
           </View>)}
         </View>
-        <View className="gap-3 rounded-2xl bg-[#120F18] p-5">
-          <Text accessibilityRole="header" className="font-inter-600 text-sm text-white">Rendimiento global · Histórico</Text>
-          <View className="flex-row gap-4">
-            <View className="flex-1 gap-1">
-              <View className="flex-row items-center gap-2"><Circle size={19} color="#C9CF38" />
-                <Text className="font-inter-600 text-4xl text-[#C9CF38]">{data.stats.matchesPlayed}</Text></View>
-              <Text className="font-sans text-xs text-white">Partidos jugados</Text>
+        <View className="flex-row gap-3">
+          {[
+            { label: 'Partidos jugados', count: data.stats.matchesPlayed, icon: matchesPlayedIcon },
+            { label: 'Partidos ganados', count: data.stats.matchesWon, icon: matchesWonIcon },
+          ].map(({ label, count, icon }) => (
+            <View key={label} accessible accessibilityLabel={`${label}: ${count}`}
+              className="min-w-0 flex-1 gap-1 rounded-2xl border border-[#e7e7e8] bg-surface px-[15px] py-[11px]">
+              <View className="flex-row items-center gap-1.5">
+                {icon && <SvgUri uri={icon} width={20} height={20} />}
+                <Text className="shrink font-inter-600 text-2xl leading-8 text-dark-900">{count}</Text>
+              </View>
+              <Text className="font-inter-400 text-xs leading-4 text-[#605e64]">{label}</Text>
             </View>
-            <View className="flex-1 gap-1">
-              <View className="flex-row items-center gap-2"><TrophyOutlineIcon size={18} />
-                <Text className="font-inter-600 text-4xl text-[#C9CF38]">{data.stats.matchesWon}</Text></View>
-              <Text className="font-sans text-xs text-white">Partidos ganados</Text>
-            </View>
-          </View>
+          ))}
         </View>
         <View>
           <View className="flex-row items-center justify-between gap-2">
@@ -176,7 +179,13 @@ export function PlayerProfileScreen({ playerId }: { playerId?: string }) {
               else router.push({ pathname: '/player/[playerId]/history', params: { playerId } })
             }}><Text className="font-inter-500 text-sm text-[#626700]">Ver historial</Text></Pressable>
           </View>
-          {data.recentTournaments.length === 0 && <Text className={secondary + ' py-3'}>Todavía no hay torneos finalizados.</Text>}
+          {data.recentTournaments.length === 0 && (
+            <View className="mt-2 items-center gap-1 rounded-2xl border border-[#dfdfdf] bg-[#fefefe] px-3 py-1">
+              {cancelIcon && <SvgUri uri={cancelIcon} width={24} height={24} />}
+              <Text className="font-inter-500 text-sm leading-5 text-[#605e64]">Sin actividad reciente</Text>
+              <Text className="max-w-[167px] font-inter-400 text-xs leading-4 text-[#605e64]">Los torneos finalizados van a aparecer acá.</Text>
+            </View>
+          )}
           {data.recentTournaments.map(item => <View key={item.eventId + item.divisionId} className="min-h-[72px] flex-row items-center justify-between gap-3">
             <View className="flex-1">
               <Text className={titleClass}>{item.tournamentName}</Text>
