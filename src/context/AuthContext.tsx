@@ -204,8 +204,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (next !== 'active') return
       const current = stateRef.current
       if (current.phase !== 'ready' || !current.token) return
-      setState((value) => ({ ...value, phase: 'checking' }))
-      void validate(current.token as string, current.expiresAt)
+      // Keep protected screens mounted while rechecking an already verified session.
+      void validate(current.token, current.expiresAt)
     })
     return () => subscription.remove()
   }, [validate])
