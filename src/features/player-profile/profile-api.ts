@@ -60,12 +60,19 @@ export function usePlayerProfile(playerId?: string) {
     queryFn: async ({ signal }) => {
       const options = { ...profileRequest, signal }
       if (playerId) return apiClient.get<SportingProfile>(path, options)
-      const [profile, recentTournaments, stats] = await Promise.all([
+      // Keep the shared refresh in flight until every profile request settles.
+      const [profile, recentTournaments, stats] = await Promise.allSettled([
         apiClient.get<OwnProfile>(path, options),
         apiClient.get<Participation[]>(path + '/recent-tournaments', options),
         apiClient.get<MatchStats>(path + '/stats', options),
       ])
-      return { ...profile, recentTournaments, stats }
+      for (const result of [profile, recentTournaments, stats]) {
+        if (result.status === 'rejected' && hideProfileOn(result.reason)) throw result.reason
+      }
+      if (profile.status === 'rejected') throw profile.reason
+      if (recentTournaments.status === 'rejected') throw recentTournaments.reason
+      if (stats.status === 'rejected') throw stats.reason
+      return { ...profile.value, recentTournaments: recentTournaments.value, stats: stats.value }
     },
   })
 }
