@@ -1,3 +1,4 @@
+import { rememberEnrollment, restoredEnrollment } from './tournament-enrollment'
 import { useEffect, useMemo, useRef, useState, type ElementRef } from 'react'
 import { router, useLocalSearchParams } from 'expo-router'
 import { AccessibilityInfo, findNodeHandle, Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
@@ -42,7 +43,12 @@ function RecoveryForm({ token, purpose }: { token?: string; purpose: RecoveryPur
     AccessibilityInfo.announceForAccessibility(copy.title)
   }, [state.stage, copy.title])
   useEffect(() => { if (state.notice) AccessibilityInfo.announceForAccessibility(state.notice) }, [state.notice])
-  const leave = (path: '/login' | '/forgot-password' | '/request-player-invitation') => { machine.cancel(); router.replace(path) }
+  const leave = async (path: '/login' | '/forgot-password' | '/request-player-invitation') => {
+    machine.cancel()
+    const enrollment = path === '/login' && !invitation ? await restoredEnrollment('recovery') : null
+    if (enrollment) await rememberEnrollment('recovery', null)
+    router.replace(enrollment ? { pathname: '/login', params: { returnUrl: enrollment } } : path)
+  }
   const submit = async () => {
     if (state.stage === 'success') return leave('/login')
     if (state.stage === 'invalid') return leave(invitation ? '/request-player-invitation' : '/forgot-password')

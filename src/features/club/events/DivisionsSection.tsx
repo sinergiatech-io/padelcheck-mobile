@@ -1,3 +1,4 @@
+import { canEditEvent } from './event-model'
 import { useEffect, useRef, useState } from 'react'
 import { BackHandler, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
@@ -53,7 +54,7 @@ export function useHubRefetch(clubId: string, eventId: string) {
 /** Hub «Categorías» (KAN-254 vocabulary): loading, error + retry, empty, one/many, cancelled history. */
 export function DivisionsSection({ clubId, event, inactive }: { clubId: string; event: ClubEventDetail; inactive: boolean }) {
   const admin = useAdmin(clubId)
-  const editable = event.status === 'DRAFT'
+  const editable = !inactive && canEditEvent(event.status)
   const divisions = useDivisions(clubId, event.id)
   const limit = useDivisionLimit(clubId, event.id, editable)
   const refresh = useRefreshEvent(clubId, event.id)
@@ -63,13 +64,14 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
 
   const all = divisions.data ?? []
   const active = activeDivisions(all)
+  const mustKeepDivision = event.status === 'PUBLISHED' && active.length === 1
   const history = all.filter(division => division.status === 'CANCELLED')
   const remaining = remainingQuota(limit.data, active.length)
   const atLimit = editable && remaining === 0
   const base = ROOT + '/' + event.id + '/divisions'
 
   return <View style={s.gap} accessibilityLabel="Categorías">
-    {saved && !cancelled && <Banner tone="success" title="Cambios guardados">La categoría se actualizó y el evento sigue en borrador.</Banner>}
+    {saved && !cancelled && <Banner tone="success" title="Cambios guardados">La categoría se actualizó.</Banner>}
     {cancelled && <Banner tone="success" title="Categoría cancelada">Historial conservado. Las demás categorías no cambian.</Banner>}
     <View style={s.categoryHeader}>
       <Text accessibilityRole="header" className="font-inter-600" style={s.sectionTitle}>Categorías</Text>
@@ -117,7 +119,8 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
         <CardActions>
           {editable ? <>
             <CardAction label="Editar" aria={'Editar ' + title} onPress={() => push(base + '/' + division.id + '/edit')} />
-            <CardAction label="Cancelar categoría" aria={'Cancelar categoría ' + title} onPress={() => { setCancelled(false); setCancelling(division) }} />
+            <CardAction label="Cancelar categoría" disabled={mustKeepDivision} aria={'Cancelar categoría ' + title} onPress={() => { setCancelled(false); setCancelling(division) }} />
+            {mustKeepDivision && <Copy small muted>Volvé a borrador para cancelar la última categoría.</Copy>}
           </> : <CardAction label="Consultar" aria={'Consultar ' + title} onPress={() => push(base + '/' + division.id)} />}
         </CardActions>
       </View>
@@ -217,10 +220,10 @@ export function DivisionScreen({ clubId, event, divisionId, mode }: {
       </>}
     </Shell>
   }
-  const readOnly = event.status !== 'DRAFT' || division?.status === 'CANCELLED' || mode === 'view'
+  const readOnly = !canEditEvent(event.status) || division?.status === 'CANCELLED' || mode === 'view'
   if (division && readOnly) return <DivisionView key={clubId + '/' + event.id + '/' + division.id}
     clubId={clubId} event={event} division={division} divisions={divisions} leave={leave} />
-  if (!division && event.status !== 'DRAFT') return <Shell title="Agregar división" wizard back={leave}>
+  if (!division && !canEditEvent(event.status)) return <Shell title="Agregar división" wizard back={leave}>
     <Banner tone="error" title="El evento ya no está en borrador">Volvé al evento para ver su estado.</Banner>
   </Shell>
   return <DivisionEditor key={division?.id ?? 'new'} clubId={clubId} event={event} division={division} leave={leave}

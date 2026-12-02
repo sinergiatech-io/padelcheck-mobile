@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { SvgXml } from 'react-native-svg'
 import { z } from 'zod'
 import { useAuth } from '@/context/AuthContext'
+import { isTournamentEnrollment, rememberEnrollment } from '@/features/auth/tournament-enrollment'
 import { Button } from '@/components/ui/button'
 import { consumeLoginNotice } from '@/features/auth/login-notice'
 import { login as loginRequest } from '@/features/auth/api/login'
@@ -76,8 +77,9 @@ function LoginBanner({ tone, title, detail }: LoginNotice) {
 export default function LoginScreen() {
   const insets = useSafeAreaInsets()
   const { login, entryPath, phase, destination } = useAuth()
-  const params = useLocalSearchParams<{ returnUrl?: string; notice?: string }>()
+  const params = useLocalSearchParams<{ returnUrl?: string; notice?: string; tournament?: string }>()
   const returnUrl = typeof params.returnUrl === 'string' ? params.returnUrl : null
+  const enrolling = isTournamentEnrollment(returnUrl)
   const [showPassword, setShowPassword] = useState(false)
   const [formError, setFormError] = useState<LoginNotice | null>(() =>
     consumeLoginNotice() === 'expired' || params.notice === 'expired'
@@ -210,7 +212,7 @@ export default function LoginScreen() {
             <Text className="text-right font-inter-500 text-[14px] leading-[20px] text-[#AA3030]">{passwordError}</Text>
           ) : null}
           <Pressable
-            onPress={() => router.push('/forgot-password')}
+            onPress={async () => { await rememberEnrollment('recovery', returnUrl); router.push('/forgot-password') }}
             accessibilityRole="button"
             accessibilityLabel="¿Olvidaste tu contraseña?"
             className="mt-[16px] h-[44px] items-center justify-center"
@@ -237,7 +239,7 @@ export default function LoginScreen() {
             <Text className="font-sans text-[16px] leading-[24px] text-[#605E64]">o</Text>
             <View className="h-px flex-1 bg-[#B6B5B7]" />
           </View>
-          <View className="mt-4"><GoogleEntry returnPath={returnUrl} disabled={submitting} /></View>
+          <View className="mt-4"><GoogleEntry intent={enrolling ? 'PLAYER' : undefined} returnPath={returnUrl} disabled={submitting} /></View>
           <Text className="mt-[16px] font-sans text-[16px] leading-[24px] text-[#605E64]">¿No tenés cuenta? Registrate como</Text>
           <View className="mt-[16px] flex-row gap-[12px]">
             <Pressable
@@ -259,6 +261,7 @@ export default function LoginScreen() {
               <Text className="font-inter-500 text-[14px] leading-[21px] text-[#120F18]">Club</Text>
             </Pressable>
           </View>
+          {!enrolling && <Button variant="ghost" className="mt-4 h-12" onPress={() => router.push('/tournaments')}>Continuar como invitado</Button>}
         </View>
       </ScrollView>
     </KeyboardAvoidingView></StartupReady>

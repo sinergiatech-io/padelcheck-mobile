@@ -4,14 +4,14 @@ import { PlayerPersonIcon } from '@/components/icons/PlayerPersonIcon'
 import { useEnrollmentModal } from '@/features/events/context/EnrollmentModalContext'
 import type { Registration, RegistrationPlayer } from '../types'
 
-function RegistrationPlayerCell({ player }: { player: RegistrationPlayer }) {
+export function RegistrationPlayerCell({ player, wrapName = false }: { player: RegistrationPlayer; wrapName?: boolean }) {
   return (
     <View className="min-w-0 flex-1 flex-row items-center gap-3">
       <View className="h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-500/10">
         <PlayerPersonIcon size={20} color="#C9CF38" />
       </View>
       <View className="min-w-0 flex-1">
-        <Text className="font-inter-600 text-body-sm leading-6 text-dark-900" numberOfLines={1}>
+        <Text className="font-inter-600 text-body-sm leading-6 text-dark-900" numberOfLines={wrapName ? undefined : 1}>
           {player.name}
         </Text>
         {player.location ? <Text className="font-sans text-caption leading-4 text-[#6b7280]" numberOfLines={1}>

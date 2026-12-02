@@ -25,7 +25,10 @@
         {
           "action": "VIEW",
           "autoVerify": true,
-          "data": [{ "scheme": "https", "host": "padelcheck-fe.pages.dev", "path": "/billing/return" }],
+          "data": [{ "scheme": "https", "host": "padelcheck-fe.pages.dev", "path": "/billing/return" },
+            { "scheme": "https", "host": "padelcheck-fe.pages.dev", "pathPrefix": "/tournaments/" },
+            { "scheme": "https", "host": "padelcheck-fe.pages.dev", "pathPattern": "/clubs/.*/public" }
+          ],
           "category": ["BROWSABLE", "DEFAULT"]
         }
       ]

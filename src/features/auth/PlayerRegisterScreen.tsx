@@ -1,3 +1,4 @@
+import { rememberEnrollment, restoredEnrollment } from './tournament-enrollment'
 import { useEffect, useRef, useState, type ElementRef } from 'react'
 import { GoogleEntry } from './GoogleJourney'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -35,7 +36,13 @@ export function PlayerRegisterScreen({ verification = false }: { verification?: 
       if (overflow > 0) scroller.scrollTo({ y: scrollOffset.current + overflow + 28, animated: true })
     })
   }
-  const login = () => router.replace({ pathname: '/login', params: params.returnUrl ? { returnUrl: params.returnUrl } : {} })
+  useEffect(() => {
+    if (!initialProof) void rememberEnrollment('signup', params.returnUrl ?? null)
+  }, [initialProof, params.returnUrl])
+  const login = async () => {
+    const returnUrl = params.returnUrl ?? (initialProof ? await restoredEnrollment('signup') : null)
+    router.replace({ pathname: '/login', params: returnUrl ? { returnUrl } : {} })
+  }
   useEffect(() => {
     if (stage !== 'form') Keyboard.dismiss()
     const handle = findNodeHandle(headingRef.current)

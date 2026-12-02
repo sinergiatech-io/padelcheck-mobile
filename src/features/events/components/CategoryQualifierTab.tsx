@@ -6,7 +6,7 @@ import { accessError } from '../api/events.api'
 import { QualifierMatchCard } from '@/features/events/components/QualifierMatchCard'
 import { QualifierStandingsTable } from '@/features/events/components/QualifierStandingsTable'
 
-export function QualifierZoneSection({ zone }: { zone: QualifierZone }) {
+export function QualifierZoneSection({ zone, guest }: { zone: QualifierZone; guest?: boolean }) {
   return (
     <View className="gap-2">
       <View className="overflow-hidden rounded-2xl border border-[#e7e7e8] bg-surface">
@@ -19,17 +19,18 @@ export function QualifierZoneSection({ zone }: { zone: QualifierZone }) {
         <QualifierStandingsTable rows={zone.standings} />
       </View>
       {zone.matches.map((match) => (
-        <QualifierMatchCard key={match.id} match={match} />
+        <QualifierMatchCard key={match.id} match={match} guest={guest} />
       ))}
     </View>
   )
 }
 
-export function CategoryQualifierTab({ query, published, detailError, onRetry }: {
+export function CategoryQualifierTab({ query, published, detailError, onRetry, guest }: {
   query: ReturnType<typeof useCategoryQualifier>
   published: boolean
   detailError: unknown
   onRetry: () => void
+  guest?: boolean
 }) {
   const error = matchAccessDenied(detailError) ? detailError : (published ? query.error : null) ?? detailError
   const denied = matchAccessDenied(error)
@@ -53,7 +54,7 @@ export function CategoryQualifierTab({ query, published, detailError, onRetry }:
         </View>
       )}
       {zones.map((zone) => (
-        <QualifierZoneSection key={zone.id} zone={zone} />
+        <QualifierZoneSection key={zone.id} zone={zone} guest={guest} />
       ))}
     </View>
   )

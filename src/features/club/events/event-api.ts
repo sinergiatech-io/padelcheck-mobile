@@ -36,6 +36,8 @@ export const clubEvents = {
     apiClient.patch<ClubEventDetail>(eventPath(clubId, eventId), draft, { timeoutMs }),
   registrationTransition: (clubId: string, eventId: string, action: 'open' | 'close') =>
     apiClient.post<ClubEventDetail>(eventPath(clubId, eventId) + '/' + action + '-inscription', undefined, { timeoutMs }),
+  publicationTransition: (clubId: string, eventId: string, action: 'publish' | 'unpublish') =>
+    apiClient.post<ClubEventDetail>(eventPath(clubId, eventId) + '/' + action, undefined, { timeoutMs }),
   cancel: (clubId: string, eventId: string) =>
     apiClient.post<ClubEventDetail>(eventPath(clubId, eventId) + '/cancel', undefined, { timeoutMs }),
 }

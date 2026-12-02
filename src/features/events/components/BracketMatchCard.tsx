@@ -12,7 +12,7 @@ function DetailIcon({ source }: { source: number }) {
   return <SvgUri uri={Image.resolveAssetSource(source)?.uri ?? null} />
 }
 
-export function BracketMatchCard({ match }: { match: FixtureMatch }) {
+export function BracketMatchCard({ match, guest }: { match: FixtureMatch; guest?: boolean }) {
   const { rows, schedule, location, status } = bracketMatchCard(match)
   return (
     <View className="overflow-hidden rounded-2xl border border-[#676767] bg-surface" style={{ width: BRACKET_CARD_WIDTH, height: BRACKET_CARD_HEIGHT }}>
@@ -42,6 +42,7 @@ export function BracketMatchCard({ match }: { match: FixtureMatch }) {
               <Text className="font-inter-500 text-body-sm text-[#676767]">{schedule.time}</Text>
             </>
           )}
+          {guest && !schedule && <Text className="font-inter-500 text-body-sm text-[#676767]">Horario a confirmar</Text>}
           {status && <Text className={schedule ? 'font-inter-500 text-caption text-[#676767]' : 'font-inter-500 text-body-sm text-[#676767]'}>{status}</Text>}
         </View>
         {!!location && (
