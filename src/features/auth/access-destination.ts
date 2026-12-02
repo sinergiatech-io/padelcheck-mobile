@@ -124,6 +124,8 @@ export function acceptedReturnPath(
   const path = safeInternalPath(returnUrl)
   if (path && CLUB_DASHBOARD_ACCESS.test(path)) return path
   if (destination.kind === 'continue') return fallback
+  const enrollment = platform === 'web' ? /^\/app\/events\/[\w-]+\/categories\/[\w-]+\/enroll$/ : /^\/events\/[\w-]+\/categories\/[\w-]+\/enroll$/
+  if (destination.kind === 'player' && path && enrollment.test(path)) return path
   if (platform === 'web' && destination.kind === 'player' && path === WEB_PLAYER_ROOT) return path
   if (platform === 'web' && destination.kind === 'club' && path === WEB_CLUB_ROOT) return path
   if (platform === 'native' && destination.kind === 'player' && path === NATIVE_PLAYER_ROOT) return path

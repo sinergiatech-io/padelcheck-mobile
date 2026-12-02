@@ -6,11 +6,12 @@ import { BracketConnector } from './BracketConnector'
 import { BracketMatchCard } from './BracketMatchCard'
 import { computeBracketLayout } from './compute-bracket-layout'
 
-export function CategoryBracketsTab({ query, published, detailError, onRetry }: {
+export function CategoryBracketsTab({ query, published, detailError, onRetry, guest }: {
   query: ReturnType<typeof useCategoryMatches>
   published: boolean
   detailError: unknown
   onRetry: () => void
+  guest?: boolean
 }) {
   const error = published ? query.error ?? detailError : detailError
   const denied = matchAccessDenied(error) || isEventUnavailable(detailError)
@@ -44,7 +45,7 @@ export function CategoryBracketsTab({ query, published, detailError, onRetry }: 
                 <View style={{ height }}>
                   {round.matches.map(({ match, top }) => (
                     <View key={match.id} style={{ position: 'absolute', left: roundInset(index), top }}>
-                      <BracketMatchCard match={match} />
+                      <BracketMatchCard match={match} guest={guest} />
                     </View>
                   ))}
                 </View>

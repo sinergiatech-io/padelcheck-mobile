@@ -3,6 +3,7 @@ import { Text, View } from 'react-native'
 import { Button } from '@/components/ui/button'
 import { RefreshableScrollView } from '@/components/ui/refreshable-scroll-view'
 import { eventDetailDisplay } from '@/features/events/api/events.api'
+import { ShareTournament } from '@/features/public-tournaments/ShareTournament'
 import { EventCard } from '@/features/events/components/EventCard'
 import { EventCategoryCard } from '@/features/events/components/EventCategoryCard'
 import { EventDetailIcon, EventDetailNotice, EventDetailSkeleton } from '@/features/events/components/EventDetailStates'
@@ -41,6 +42,7 @@ function EventDetail({ eventId }: { eventId: string }) {
         {event && (
           <>
             <EventCard event={eventDetailDisplay(event)} detail />
+            {event.status !== 'DRAFT' && event.status !== 'CANCELLED' && <ShareTournament id={event.id} title={event.title} />}
             <View className="mt-2 gap-4">
               <View className="flex-row items-start justify-between gap-4">
                 <Text accessibilityRole="header" className="font-inter-700 text-xl leading-7 text-black">Categorías</Text>

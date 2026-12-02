@@ -153,3 +153,7 @@ export function showCalendarNotice(event: ClubEventDetail) {
   return event.playCalendarStatus === 'INCOMPLETE' &&
     (event.status === 'DRAFT' || event.status === 'PUBLISHED' || event.status === 'INSCRIPTION_OPEN')
 }
+
+export function canEditEvent(status: EventStatus) {
+  return status === 'DRAFT' || status === 'PUBLISHED'
+}

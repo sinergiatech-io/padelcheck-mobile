@@ -26,6 +26,7 @@ export function statusBackground(status: EventStatus) {
   switch (status) {
     case 'INSCRIPTION_OPEN': return '#c9cf38'
     case 'CANCELLED': return '#f56868'
+    case 'PUBLISHED': return '#b5ebcd'
     case 'DRAFT': return '#adadad'
     default: return '#e7e7e8'
   }

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '@/lib/api-client'
+import { publicTournamentKey } from '@/features/public-tournaments/api'
 import { clubEvents } from './event-api'
 import type { ClubEventDetail, RegistrationWindow } from './event-model'
 import { detailKey, listKey } from './use-club-events'
@@ -39,7 +40,7 @@ export function useRegistrationWindow(event: ClubEventDetail) {
   return { start, setStart, end, setEnd, fee, setFee, mode, setMode, window }
 }
 
-type EventChange = 'open' | 'close' | RegistrationWindow
+type EventChange = 'open' | 'close' | 'publish' | 'unpublish' | RegistrationWindow
 
 export function useRegistrationActions(clubId: string, eventId: string) {
   const cache = useQueryClient()
@@ -53,13 +54,16 @@ export function useRegistrationActions(clubId: string, eventId: string) {
     setBusy(true)
     setError(null)
     try {
-      const saved = typeof action === 'string'
-        ? await clubEvents.registrationTransition(clubId, eventId, action)
-        : await clubEvents.update(clubId, eventId, action)
+      const saved = typeof action !== 'string'
+        ? await clubEvents.update(clubId, eventId, action)
+        : action === 'open' || action === 'close'
+          ? await clubEvents.registrationTransition(clubId, eventId, action)
+          : await clubEvents.publicationTransition(clubId, eventId, action)
       await cache.cancelQueries({ queryKey: detailKey(clubId, eventId) })
       cache.setQueryData(detailKey(clubId, eventId), saved)
       void cache.invalidateQueries({ queryKey: listKey(clubId) })
       void cache.invalidateQueries({ queryKey: divisionsKey(clubId, eventId) })
+      void cache.invalidateQueries({ queryKey: publicTournamentKey })
       return true
     } catch (failure) {
       const code = failure instanceof ApiError ? failure.code : undefined
@@ -71,7 +75,9 @@ export function useRegistrationActions(clubId: string, eventId: string) {
         EVENT_REGISTRATION_START_IN_FUTURE: 'La inscripción ya está abierta. Elegí un inicio anterior o igual a la hora actual.',
         EVENT_REGISTRATION_CLOSE_NOT_IN_FUTURE: 'Elegí una fecha futura para el cierre automático.',
       }
-      setError((code && messages[code]) || 'No pudimos guardar el cambio. Revisá el estado del evento y volvé a intentar.')
+      setError((code && messages[code]) || (action === 'publish' ? 'No pudimos publicar el torneo. Volvé a intentar.'
+        : action === 'unpublish' ? 'No pudimos volver a borrador. Volvé a intentar.'
+          : 'No pudimos guardar el cambio. Revisá el estado del evento y volvé a intentar.'))
       if (failure instanceof ApiError && failure.status === 409) {
         void cache.invalidateQueries({ queryKey: detailKey(clubId, eventId) })
       }

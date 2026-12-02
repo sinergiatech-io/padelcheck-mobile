@@ -1,3 +1,4 @@
+import type { PublicTournament } from '@/features/public-tournaments/api'
 export type ImageFraming = { offsetX: number; offsetY: number; scale: number }
 export type LocationDto = {
   countryCode: string
@@ -43,7 +44,7 @@ export type ClubPublicProfile = {
   countryDivision?: string | null
   country?: string | null
   status: 'ACTIVE' | 'INACTIVE'
-  tournaments: unknown[]
+  tournaments: PublicTournament[]
 }
 export type DayStatus = 'UNCONFIGURED' | 'CLOSED' | 'OPEN'
 export type DaySchedule = { status: DayStatus; intervals: { open: string; close: string }[] }

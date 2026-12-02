@@ -34,12 +34,13 @@ function badgeLabel(status: Event['status']) {
 type CardEvent = Pick<Event, 'id' | 'title' | 'club' | 'status' | 'locationName' | 'dateLabel'> & { priceLabel?: string }
 
 const detailBadgeStyles: Partial<Record<Event['status'], string>> = {
+  PUBLISHED: 'border-transparent bg-[#b5ebcd]',
   INSCRIPTION_CLOSED: 'border-transparent bg-[#f7ad36]',
   IN_PROGRESS: 'border-transparent bg-[#6298f8]',
   FINISHED: 'border-transparent bg-[#e0dfe0]',
 }
 
-export function EventCard({ event, detail = false }: { event: CardEvent; detail?: boolean }) {
+export function EventCard({ event, detail = false, href }: { event: CardEvent; detail?: boolean; href?: React.ComponentProps<typeof Link>['href'] }) {
   const color = detail ? '#C9CF38' : '#605E64'
   const card = (
     <Card className="overflow-hidden rounded-2xl border border-[#e7e7e8]">
@@ -54,8 +55,8 @@ export function EventCard({ event, detail = false }: { event: CardEvent; detail?
         <View className="absolute right-2.5 top-3" pointerEvents="box-none">
           <Badge
             variant={badgeVariant(event.status)}
-            className={cn('rounded-lg px-2', detail ? 'py-[3px]' : 'py-1', detail && detailBadgeStyles[event.status])}
-            textClassName={cn('font-sans', detail && 'text-[12px] leading-4', detail && detailBadgeStyles[event.status] && 'text-dark-900')}
+            className={cn('rounded-lg px-2', detail ? 'py-[3px]' : 'py-1', (detail || event.status === 'PUBLISHED') && detailBadgeStyles[event.status])}
+            textClassName={cn('font-sans', detail && 'text-[12px] leading-4', (detail || event.status === 'PUBLISHED') && detailBadgeStyles[event.status] && 'text-dark-900')}
           >
             {detail && event.status === 'INSCRIPTION_CLOSED' ? 'Inscripciones cerradas' : badgeLabel(event.status)}
           </Badge>
@@ -92,7 +93,7 @@ export function EventCard({ event, detail = false }: { event: CardEvent; detail?
     </Card>
   )
   return detail ? card : (
-    <Link href={`/events/${event.id}`} asChild>
+    <Link href={href ?? `/events/${event.id}`} asChild>
       <Pressable>{card}</Pressable>
     </Link>
   )

@@ -26,7 +26,7 @@ function MatchDetail({ icon, label }: { icon: 'calendar' | 'clock' | 'pin'; labe
   )
 }
 
-function MatchCard({ match }: { match: Match }) {
+function MatchCard({ match, guest }: { match: Match; guest: boolean }) {
   return (
     <View className="overflow-hidden rounded-2xl border border-[#e7e7e8] bg-surface">
       <View className="min-h-[46px] flex-row flex-wrap items-center justify-between gap-x-2 py-2 pl-[22px] pr-3" style={{ backgroundColor: match.phaseColor }}>
@@ -52,7 +52,7 @@ function MatchCard({ match }: { match: Match }) {
               <MatchDetail icon="calendar" label={match.schedule.date} />
               <MatchDetail icon="clock" label={match.schedule.time} />
             </View>
-          ) : <MatchDetail icon="calendar" label="A confirmar por el club" />}
+          ) : <MatchDetail icon="calendar" label={guest ? 'Horario a confirmar' : 'A confirmar por el club'} />}
           <View className="rounded-[8px] px-2 py-1" style={{ backgroundColor: match.status.color }}>
             <Text className="font-sans text-xs leading-4 text-[#120f18]">{match.status.label}</Text>
           </View>
@@ -63,12 +63,13 @@ function MatchCard({ match }: { match: Match }) {
   )
 }
 
-export function CategoryMatchesTab({ query, published, detailError, refreshing, onRetry }: {
+export function CategoryMatchesTab({ query, published, detailError, refreshing, onRetry, guest = false }: {
   query: ReturnType<typeof useCategoryMatches>
   published: boolean
   detailError: unknown
   refreshing: boolean
   onRetry: () => void
+  guest?: boolean
 }) {
   const error = published ? query.error : detailError
   const denied = matchAccessDenied(error)
@@ -101,8 +102,8 @@ export function CategoryMatchesTab({ query, published, detailError, refreshing, 
       )}
       {cards.length > 0 && (
         <>
-          <Text accessibilityRole="header" className="font-inter-600 text-sm leading-5 text-[#605e64]">Partidos de la categoría</Text>
-          <View className="gap-4">{cards.map(match => <MatchCard key={match.id} match={match} />)}</View>
+          <Text accessibilityRole="header" className="font-inter-600 text-sm leading-5 text-[#605e64]">{guest ? 'Partidos' : 'Partidos de la categoría'}</Text>
+          <View className="gap-4">{cards.map(match => <MatchCard key={match.id} match={match} guest={guest} />)}</View>
         </>
       )}
     </View>

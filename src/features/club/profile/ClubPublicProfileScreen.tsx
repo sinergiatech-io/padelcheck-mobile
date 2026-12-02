@@ -8,10 +8,11 @@ import { Button } from '@/components/ui/button'
 import { RefreshableScrollView } from '@/components/ui/refreshable-scroll-view'
 import { useRefreshControl } from '@/hooks/use-refresh-control'
 import { useAuth } from '@/context/AuthContext'
-import { apiClient } from '@/lib/api-client'
+import { publicApiClient } from '@/lib/api-client'
 import { API_BASE } from '@/lib/constants'
 import { StartupReady } from '@/features/startup/StartupReady'
-import { ClubBottomNav, PlayerBottomNav } from '../category-policy/ClubBottomNav'
+import { ClubBottomNav } from '../category-policy/ClubBottomNav'
+import { ClubTournamentGroups } from '@/features/public-tournaments/PublicTournamentsScreen'
 import { absoluteMedia, framing, parsePublic, type ClubPublicProfile } from './club-profile-model'
 import { FramedImage } from './FramedImage'
 import { venueIcons } from '../venues/venue-icons'
@@ -28,8 +29,6 @@ export function ClubPublicProfileScreen({ preview = false }: { preview?: boolean
   const context = destination?.kind === 'club'
     ? user?.accessContexts?.find(c => c.activity === 'CLUB' && c.clubId === destination.clubId) : null
   const clubId = preview ? context?.clubId ?? null : routeClubId ?? null
-  /** Admin preview → Mi Club; authenticated player → player shell; anonymous → no bottom nav. */
-  const playerShell = !preview && (destination?.kind === 'player' || Boolean(user?.hasPlayerProfile))
   const [profile, setProfile] = useState<ClubPublicProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -47,7 +46,7 @@ export function ClubPublicProfileScreen({ preview = false }: { preview?: boolean
     setError(false)
     const promise = (async () => {
       try {
-        const value = await apiClient.get<unknown>(`/clubs/${encodeURIComponent(clubId)}/public`, { signal: abort.signal, timeoutMs: 15000 })
+        const value = await publicApiClient.get<unknown>(`/clubs/${encodeURIComponent(clubId)}/public`, { signal: abort.signal, timeoutMs: 15000 })
         if (!abort.signal.aborted) setProfile(parsePublic(value))
       } catch {
         if (!abort.signal.aborted) setError(true)
@@ -84,7 +83,7 @@ export function ClubPublicProfileScreen({ preview = false }: { preview?: boolean
         <StatusBar style="light" />
         <View style={{ flex: 1, backgroundColor: '#f7f7f7' }}>
           <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, backgroundColor: '#100e16' }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => preview ? router.replace('/club/settings/info' as Href) : router.back()}
+            <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => preview ? router.replace('/club/settings/info' as Href) : router.canGoBack() ? router.back() : router.replace('/tournaments')}
               style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
               <Text className="font-inter-500" style={{ color: '#fff', fontSize: 22 }}>←</Text>
             </Pressable>
@@ -147,6 +146,11 @@ export function ClubPublicProfileScreen({ preview = false }: { preview?: boolean
                     </View>
                   ) : null}
 
+                  <View className="gap-4">
+                    <Text accessibilityRole="header" className="font-inter-700 text-xl">Torneos</Text>
+                    {profile.tournaments.length ? <ClubTournamentGroups rows={profile.tournaments} /> :
+                      <Text className="font-sans text-sm text-[#605e64]">Este club todavía no tiene torneos públicos.</Text>}
+                  </View>
                   {hasSocial ? (
                     <View style={{ gap: 8 }}>
                       <Text className="font-inter-600" style={{ fontSize: 16 }}>Redes sociales</Text>
@@ -168,8 +172,6 @@ export function ClubPublicProfileScreen({ preview = false }: { preview?: boolean
           </RefreshableScrollView>
           {preview ? (
             <ClubBottomNav onDashboard={() => router.replace('/dashboard')} onClub={() => router.replace('/club/settings' as Href)} bottomInset={insets.bottom} />
-          ) : playerShell ? (
-            <PlayerBottomNav bottomInset={insets.bottom} />
           ) : null}
         </View>
       </SafeAreaView>

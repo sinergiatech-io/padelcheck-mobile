@@ -183,7 +183,7 @@ export class RegistrationLocation {
   async preset(value: { provinceId: string; provinceName: string; localityId: string; localityName: string } | null, point?: Point) {
     this.stopDetection()
     if (!value) {
-      this.update({ province: null, selection: null, localities: [], localityStatus: 'idle', errors: {}, changedFrom: undefined })
+      this.update({ mode: 'form', province: null, selection: null, localities: [], localityStatus: 'idle', errors: {}, changedFrom: undefined })
       return
     }
     const province = { id: value.provinceId, name: value.provinceName }

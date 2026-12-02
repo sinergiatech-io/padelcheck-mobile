@@ -11,6 +11,10 @@ import { SearchFieldIcon } from '@/components/icons/SearchFieldIcon'
 import { SessionUnverified } from '@/features/auth/SessionUnverified'
 import { hubNotice, statusBackground } from './hub-model'
 import { clubEvents } from './event-api'
+import { publicTournamentKey } from '@/features/public-tournaments/api'
+import { EventCard as TournamentCard } from '@/features/events/components/EventCard'
+import { canEditEvent } from './event-model'
+import { useRegistrationActions } from './registration-window'
 import { EventRegistrationControls } from './EventRegistrationControls'
 import {
   availableInfrastructure, customNotice, eventDates, eventPrice, isCancellable, presets, statusLabels, toggleChoice, toggleVenue,
@@ -83,7 +87,7 @@ function EventCard({ event }: { event: ClubEvent }) {
     <View style={s.eventContent}>
       <View style={s.row}>
         <Text className="font-inter-600" style={[s.strong, s.flex, event.status !== 'DRAFT' && { textAlign: 'center' }]}>{event.name}</Text>
-        {event.status === 'DRAFT' && <Pressable accessibilityRole="link" accessibilityLabel={'Editar ' + event.name}
+        {canEditEvent(event.status) && <Pressable accessibilityRole="link" accessibilityLabel={'Editar ' + event.name}
           style={s.edit} onPress={() => push(ROOT + '/' + event.id + '/edit')}><Icon name="edit" /></Pressable>}
       </View>
       <Copy muted>{event.venues.map(venue => venue.name).join(' y ')}</Copy>
@@ -110,7 +114,7 @@ function EventScreen({ clubId, eventId, parts, inactive }: { clubId: string; eve
   const query = useEventDetail(clubId, eventId)
   const refresh = useManualRefresh(useHubRefetch(clubId, eventId))
   const event = query.data
-  if (event && parts[0] === 'edit' && event.status === 'DRAFT') return <Wizard clubId={clubId} event={event} />
+  if (event && parts[0] === 'edit' && canEditEvent(event.status)) return <Wizard clubId={clubId} event={event} />
   const fixture = parts[0] === 'divisions' && parts[2] === 'matches'
     && (parts.length === 3 || (parts.length === 4 && parts[3] === 'unscheduled'))
   if (event && fixture) return <DivisionFixture key={parts.join('/')} clubId={clubId} event={event}
@@ -130,6 +134,12 @@ function EventScreen({ clubId, eventId, parts, inactive }: { clubId: string; eve
 
 function HubSummary({ event, schedulesPending }: { event: ClubEventDetail; schedulesPending: boolean }) {
   const venue = [event.venues.map(item => item.name).join(' y '), venueLocation(event.venues)].filter(Boolean).join(' · ')
+  const publicationCard = canEditEvent(event.status) ? <TournamentCard detail event={{
+    id: event.id, status: event.status, title: event.name, club: '',
+    locationName: venue, dateLabel: eventDates(event.startDate, event.endDate),
+    priceLabel: event.entryFee == null ? undefined : eventPrice(event.entryFee),
+  }} /> : null
+  if (publicationCard) return publicationCard
   if (event.status === 'INSCRIPTION_CLOSED' || event.status === 'IN_PROGRESS') {
     return <View style={s.eventCard}>
       <LinearGradient colors={['#e6e9a3', '#eef0c1']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={generationStyles.cover}>
@@ -175,8 +185,9 @@ function EventHub({ clubId, event, loadError, refresh, inactive }: {
   const schedulesPending = event.status === 'IN_PROGRESS' && event.schedulingMode === 'MANUAL'
     && active.some(division => division.status === 'IN_PROGRESS' && (division.unscheduledMatchCount ?? 0) > 0)
   const pending = useRef(false)
+  const actions = useRegistrationActions(clubId, event.id)
   const notice = hubNotice(event)
-  const editable = event.status === 'DRAFT'
+  const editable = canEditEvent(event.status)
   const cancellable = isCancellable(event.status)
   const openConfirm = () => { setError(false); setSheet(false); setConfirm(true) }
 
@@ -190,6 +201,7 @@ function EventHub({ clubId, event, loadError, refresh, inactive }: {
       await cache.cancelQueries({ queryKey: detailKey(clubId, event.id) })
       cache.setQueryData(detailKey(clubId, event.id), saved)
       void cache.invalidateQueries({ queryKey: listKey(clubId) })
+      void cache.invalidateQueries({ queryKey: publicTournamentKey })
       setConfirm(false)
     } catch {
       setError(true)
@@ -199,12 +211,12 @@ function EventHub({ clubId, event, loadError, refresh, inactive }: {
     }
   }
 
-  return <Shell title={canGenerate || event.status === 'IN_PROGRESS' ? event.name : 'Gestión del evento'}
-    hub back={() => replace(ROOT)} refresh={refresh} scrollRef={scroll}
+  return <Shell title={canGenerate || (event.status === 'IN_PROGRESS' || editable) ? event.name : 'Gestión del evento'}
+    hub publicationLayout={canEditEvent(event.status)} back={() => replace(ROOT)} refresh={refresh} scrollRef={scroll}
     footer={canGenerate && <Button size="lg" style={generationStyles.button} disabled={!divisions.isSuccess || active.length === 0}
       onPress={() => setGeneration(true)}>Generar torneo</Button>}
-    headerAction={cancellable && <Pressable accessibilityRole="button" accessibilityLabel="Acciones del evento"
-      accessibilityState={{ expanded: sheet }} onPress={() => setSheet(true)} style={s.more}>
+    headerAction={(cancellable && !editable) && <Pressable accessibilityRole="button" accessibilityLabel="Acciones del evento"
+      accessibilityState={{ expanded: sheet }} disabled={actions.busy} onPress={() => setSheet(true)} style={s.more}>
       <EventIcon name="hubMenu" />
     </Pressable>}>
     {loadError}
@@ -214,24 +226,25 @@ function EventHub({ clubId, event, loadError, refresh, inactive }: {
       <View style={s.flex}><Text className="font-inter-600" style={s.copy}>{notice.title}</Text>
         <Copy small muted>{notice.detail}</Copy></View>
     </View>}
-    <EventRegistrationControls key={clubId + '/' + event.id} clubId={clubId} event={event}
-      manage={() => scroll.current?.scrollTo({ y: categoriesOffset.current })} />
+    <EventRegistrationControls key={clubId + '/' + event.id} actions={actions} event={event} blocked={busy || inactive}
+      manage={() => scroll.current?.scrollTo({ y: categoriesOffset.current })}
+      edit={() => push(ROOT + '/' + event.id + '/edit')} requestCancel={openConfirm} />
     <View onLayout={({ nativeEvent }) => { categoriesOffset.current = nativeEvent.layout.y }}>
-      <DivisionsSection clubId={clubId} event={event} inactive={inactive} />
+      <DivisionsSection clubId={clubId} event={event} inactive={inactive || actions.busy || busy} />
     </View>
     {generation && canGenerate && <TournamentGenerationDialog clubId={clubId} event={event} divisions={active}
       close={() => setGeneration(false)} />}
     <Modal visible={sheet || confirm} transparent animationType="fade" onRequestClose={() => {
       if (!busy) { setConfirm(false); setSheet(false) }
     }}>
-      {sheet && cancellable && <View style={s.sheetOverlay}>
+      {sheet && (cancellable || event.status === 'PUBLISHED') && <View style={s.sheetOverlay}>
         <Pressable accessibilityRole="button" accessibilityLabel="Cerrar acciones" style={StyleSheet.absoluteFill} onPress={() => setSheet(false)} />
         <View style={[s.sheet, { paddingBottom: Math.max(24, insets.bottom) }]} accessibilityViewIsModal>
           <View style={s.handle} />
           <Text accessibilityRole="header" className="font-inter-600" style={s.sectionTitle}>Acciones del evento</Text>
           <ScrollView bounces={false}>
             {editable && <>
-              {event.divisionCount === 0 && <>
+              {event.status === 'DRAFT' && event.divisionCount === 0 && <>
                 <EventAction icon="menuPublish" label="Publicar" detail="Requiere al menos una categoría" />
               </>}
               <EventAction icon="menuEdit" label="Editar evento" detail="Nombre, sede y fechas" onPress={() => {
@@ -239,9 +252,9 @@ function EventHub({ clubId, event, loadError, refresh, inactive }: {
                 push(ROOT + '/' + event.id + '/edit')
               }} />
             </>}
-            <View style={editable && s.menuDivider}>
+            {cancellable && <View style={editable && s.menuDivider}>
               <EventAction icon="menuCancel" label="Cancelar evento" detail="Pide confirmación · se conserva el historial" destructive onPress={openConfirm} />
-            </View>
+            </View>}
           </ScrollView>
         </View>
       </View>}
@@ -351,6 +364,7 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
       await cache.cancelQueries({ queryKey: detailKey(clubId, event.id) })
       cache.setQueryData(detailKey(clubId, event.id), saved)
       void cache.invalidateQueries({ queryKey: listKey(clubId) })
+      void cache.invalidateQueries({ queryKey: publicTournamentKey })
       replace(ROOT + '/' + event.id)
     } catch {
       setError(true)
