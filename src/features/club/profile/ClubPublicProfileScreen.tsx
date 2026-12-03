@@ -11,7 +11,7 @@ import { useAuth } from '@/context/AuthContext'
 import { publicApiClient } from '@/lib/api-client'
 import { API_BASE } from '@/lib/constants'
 import { StartupReady } from '@/features/startup/StartupReady'
-import { ClubBottomNav } from '../category-policy/ClubBottomNav'
+import { ClubBottomNav, PlayerBottomNav } from '../category-policy/ClubBottomNav'
 import { ClubTournamentGroups } from '@/features/public-tournaments/PublicTournamentsScreen'
 import { absoluteMedia, framing, parsePublic, type ClubPublicProfile } from './club-profile-model'
 import { FramedImage } from './FramedImage'
@@ -25,6 +25,7 @@ function whatsappHref(phone: string) {
 export function ClubPublicProfileScreen({ preview = false }: { preview?: boolean }) {
   const { clubId: routeClubId } = useLocalSearchParams<{ clubId?: string }>()
   const { user, destination } = useAuth()
+  const playerNav = !preview && Boolean(user && destination?.kind === 'player')
   const insets = useSafeAreaInsets()
   const context = destination?.kind === 'club'
     ? user?.accessContexts?.find(c => c.activity === 'CLUB' && c.clubId === destination.clubId) : null
@@ -110,6 +111,10 @@ export function ClubPublicProfileScreen({ preview = false }: { preview?: boolean
                     </View>
                   </View>
 
+                  {!preview && clubId && <View className="my-2">
+                    <Button className="h-11 rounded-[8px]" onPress={() => router.push({ pathname: '/clubs/[clubId]/ranking', params: { clubId, fromClub: '1' } })}>Ver ranking</Button>
+                  </View>}
+
                   {profile.status === 'INACTIVE' && (
                     <Text className="font-sans" style={{ backgroundColor: '#fff8e1', padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#f6de8d' }}>
                       Este club está inactivo. No admite nuevas inscripciones.
@@ -173,6 +178,7 @@ export function ClubPublicProfileScreen({ preview = false }: { preview?: boolean
           {preview ? (
             <ClubBottomNav onDashboard={() => router.replace('/dashboard')} onClub={() => router.replace('/club/settings' as Href)} bottomInset={insets.bottom} />
           ) : null}
+          {playerNav && <PlayerBottomNav bottomInset={insets.bottom} activeLabel="Eventos" />}
         </View>
       </SafeAreaView>
     </StartupReady>

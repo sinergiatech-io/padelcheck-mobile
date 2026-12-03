@@ -12,6 +12,7 @@ import {
 import { RefreshableScrollView } from '@/components/ui/refreshable-scroll-view'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
+import { PlayerRanking } from '@/features/ranking/PlayerRanking'
 import { useRefreshControl } from '@/hooks/use-refresh-control'
 import { API_BASE } from '@/lib/constants'
 import { hideProfileOn, resultLabel, usePlayerProfile, useSportingHistory, useTournamentResults } from './profile-api'
@@ -156,6 +157,7 @@ export function PlayerProfileScreen({ playerId }: { playerId?: string }) {
             <Text className={secondary}>{item.categoryName ?? 'Sin categoría'}{own && item.observed ? ' · Observado' : ''}</Text>
           </View>)}
         </View>
+        <PlayerRanking key={data.playerId} playerId={data.playerId} />
         <View className="flex-row gap-3">
           {[
             { label: 'Partidos jugados', count: data.stats.matchesPlayed, icon: matchesPlayedIcon },
