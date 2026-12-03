@@ -13,7 +13,7 @@ export function venueName(venue: PublicTournament['venues'][number]) {
 export function tournamentCard(event: PublicTournament, fee?: number) {
   const venue = event.venues[0]
   return {
-    id: event.id, title: event.title, club: event.club.name, status: event.status,
+    id: event.id, title: event.title, club: event.club.name, status: event.status, flyerUrl: event.flyerUrl ?? null,
     locationName: venue ? [...new Set([venue.locality, venue.province].filter(Boolean))].join(', ') : '',
     dateLabel: eventDates(event.startDate, event.endDate),
     priceLabel: fee == null ? undefined : eventPrice(fee),

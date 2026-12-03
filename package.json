@@ -13,6 +13,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
+    "test:event-flyer": "node --test tests/event-flyer.test.cjs",
     "test:http": "node scripts/test-http.cjs",
     "test:session": "node scripts/test-session.cjs",
     "test:startup": "node scripts/test-startup.cjs",

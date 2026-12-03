@@ -35,6 +35,8 @@ export type ClubEvent = {
   status: EventStatus
   divisionCount: number
   entryFee: number
+  /** Public URL of the event flyer (`/api/media/clubs/...`), or null when the card shows the lime gradient. */
+  flyerUrl?: string | null
 }
 
 export type ClubEventDetail = ClubEvent & {
@@ -62,6 +64,12 @@ export type EventDraft = {
   playCalendarPreset: Preset | null
   venueIds: string[]
   courtIds: string[]
+  /** Flyer shown in step 1: the saved one, a freshly uploaded one, or none. */
+  flyerUrl: string | null
+  /** Key of a flyer uploaded in this wizard session; null keeps the saved flyer. */
+  flyerMediaKey: string | null
+  /** The saved flyer was removed in this session. */
+  clearFlyer: boolean
 }
 
 export function eventDraft(event?: ClubEventDetail): EventDraft {
@@ -72,7 +80,41 @@ export function eventDraft(event?: ClubEventDetail): EventDraft {
     playCalendarPreset: event?.playCalendarPreset ?? null,
     venueIds: event?.venues.map(venue => venue.id) ?? [],
     courtIds: event?.courtIds ?? [],
+    flyerUrl: event?.flyerUrl ?? null,
+    flyerMediaKey: null,
+    clearFlyer: false,
   }
+}
+
+/** Event fields as the API takes them (create and edit). The flyer travels only when it changed. */
+export type EventWrite = Omit<EventDraft, 'flyerUrl' | 'flyerMediaKey' | 'clearFlyer'> & { flyerMediaKey?: string; clearFlyer?: true }
+
+export function eventWrite(draft: EventDraft): EventWrite {
+  return {
+    name: draft.name.trim(), startDate: draft.startDate, endDate: draft.endDate,
+    playCalendarPreset: draft.playCalendarPreset, venueIds: draft.venueIds, courtIds: draft.courtIds,
+    ...(draft.flyerMediaKey ? { flyerMediaKey: draft.flyerMediaKey } : draft.clearFlyer ? { clearFlyer: true as const } : {}),
+  }
+}
+
+/** Android pickers may report `image/jpg`; the service only knows `image/jpeg`. */
+export const FLYER_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp']
+export const FLYER_MAX_BYTES = 5 * 1024 * 1024
+
+/** Client check before uploading a flyer; same rules and messages as the club logo and cover. */
+export function flyerFileError(file: { type: string; size?: number | null }) {
+  if (!FLYER_TYPES.includes(file.type)) return 'Usá PNG, JPEG o WebP'
+  if (file.size && file.size > FLYER_MAX_BYTES) return 'La imagen supera 5 MB'
+  return null
+}
+
+export function withUploadedFlyer(draft: EventDraft, media: { mediaKey: string; url: string }): EventDraft {
+  return { ...draft, flyerUrl: media.url, flyerMediaKey: media.mediaKey, clearFlyer: false }
+}
+
+/** Removing the flyer brings back the gradient; only an already saved flyer needs an explicit clear. */
+export function withoutFlyer(draft: EventDraft, event?: ClubEventDetail): EventDraft {
+  return { ...draft, flyerUrl: null, flyerMediaKey: null, clearFlyer: Boolean(event?.flyerUrl) }
 }
 
 function isDate(value: string) {
