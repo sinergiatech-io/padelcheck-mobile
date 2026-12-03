@@ -210,12 +210,20 @@ export function CatalogState({ pending, error, retry, genderType }: { pending: b
 }
 
 /** «Division Card» of the KAN-77 handoff: title, quota, type and substitutes. */
-export function DivisionCard({ title, maxPairs, type, substitutes, muted = false, footer }: {
-  title: string; maxPairs: number; type: string; substitutes: boolean; muted?: boolean; footer?: ReactNode
+export function DivisionCard({ title, maxPairs, type, substitutes, muted = false, headerActions, footer }: {
+  title: string; maxPairs: number; type: string; substitutes: boolean; muted?: boolean; headerActions?: ReactNode; footer?: ReactNode
 }) {
-  return <View style={[d.card, muted && { opacity: 0.7 }]} accessible accessibilityLabel={title + ', cupo máximo ' + maxPairs + ', tipo ' + type + ', suplentes ' + (substitutes ? 'sí' : 'no')}>
+  const summary = title + ', cupo máximo ' + maxPairs + ', tipo ' + type + ', suplentes ' + (substitutes ? 'sí' : 'no')
+  return <View style={[d.card, muted && { opacity: 0.7 }]} accessible={!headerActions}
+    accessibilityLabel={headerActions ? undefined : summary}>
     <View style={d.cardBody}>
-      <View style={[d.row, { gap: 4 }]}><Glyph name="trophy" size={24} /><Text className="font-inter-600" style={d.cardTitle}>{title}</Text></View>
+      <View style={[d.row, { gap: 12 }]}>
+        <View style={[d.row, d.flex, { gap: 4 }]}>
+          <Glyph name="trophy" size={24} />
+          <Text className="font-inter-600" style={d.cardTitle}>{title}</Text>
+        </View>
+        {headerActions}
+      </View>
       <View>
         <View style={[d.cardRow, d.cardDivider]}><Text className="font-sans" style={d.cardText}>Cupo máximo</Text><Text className="font-inter-600" style={d.label}>{maxPairs}</Text></View>
         <View style={[d.cardRow, { paddingTop: 12 }]}><Text className="font-sans" style={d.cardText}>Tipo</Text><Text className="font-sans" style={d.cardText}>{type}</Text></View>
@@ -263,7 +271,7 @@ export const d = StyleSheet.create({
   substitute: { flexDirection: 'row', alignItems: 'center', gap: 16, height: 48, borderRadius: 8, paddingHorizontal: 16, backgroundColor: '#f5f5f5' },
   card: { borderRadius: 8, backgroundColor: '#fefefe', shadowColor: '#120f18', shadowOpacity: 0.16, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
   cardBody: { gap: 12, padding: 16 },
-  cardTitle: { fontSize: 16, lineHeight: 24, color: '#4a4850' },
+  cardTitle: { flexShrink: 1, fontSize: 16, lineHeight: 24, color: '#4a4850' },
   cardRow: { flexDirection: 'row', justifyContent: 'space-between' },
   cardDivider: { borderBottomWidth: 1, borderBottomColor: '#e7e7e8', paddingBottom: 8 },
   cardText: { fontSize: 14, lineHeight: 20, color: '#4a4850' },
