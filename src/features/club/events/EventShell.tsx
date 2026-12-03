@@ -18,6 +18,7 @@ export const eventIcons = {
   hubMenu: Image.resolveAssetSource(require('@/assets/club-events/hub-menu.svg')),
   hubEmpty: Image.resolveAssetSource(require('@/assets/club-events/hub-empty.svg')),
   hubCalendarNotice: Image.resolveAssetSource(require('@/assets/club-events/hub-calendar-notice.svg')),
+  hubScheduleNotice: Image.resolveAssetSource(require('@/assets/club-events/hub-schedule-notice.svg')),
   hubCancelled: Image.resolveAssetSource(require('@/assets/club-events/hub-cancelled.svg')),
   menuOpen: Image.resolveAssetSource(require('@/assets/club-events/menu-open.svg')),
   menuPublish: Image.resolveAssetSource(require('@/assets/club-events/menu-publish.svg')),
@@ -49,7 +50,7 @@ export function Icon({ name }: { name: keyof typeof venueIcons }) {
 }
 export function EventIcon({ name }: { name: keyof typeof eventIcons }) {
   const size = name === 'pairPlayer' ? 19.9832 :
-    name === 'hubCalendarNotice' || name === 'hubCancelled' || name === 'pairRejected' || name === 'inviteInfo' ? 20 : 24
+    name === 'hubScheduleNotice' || name === 'hubCalendarNotice' || name === 'hubCancelled' || name === 'pairRejected' || name === 'inviteInfo' ? 20 : 24
   return <SvgUri uri={eventIcons[name]?.uri ?? null} width={size} height={size} />
 }
 export function Copy({ children, strong = false, small = false, muted = false }: {

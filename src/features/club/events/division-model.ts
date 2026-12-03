@@ -20,6 +20,7 @@ export type Division = {
   genderType: GenderType
   maxPairs: number
   confirmedPairCount?: number | null
+  waitlistPairCount?: number | null
   unscheduledMatchCount?: number | null
   thirdSetMode?: 'NORMAL_SET' | 'SUPER_TIEBREAK' | null
   substitutesAllowed: boolean
