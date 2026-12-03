@@ -1,6 +1,5 @@
 import { Link } from 'expo-router'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { LinearGradient } from 'expo-linear-gradient'
+import { Pressable, Text, View } from 'react-native'
 import {
   ArrowForwardIcon,
   CalendarTodayIcon,
@@ -11,6 +10,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import type { Event } from '../types'
+import { EventFlyerCover } from './EventFlyerCover'
 
 const PRIMARY_600 = '#B4BA2F'
 
@@ -31,7 +31,10 @@ function badgeLabel(status: Event['status']) {
   return 'Borrador'
 }
 
-type CardEvent = Pick<Event, 'id' | 'title' | 'club' | 'status' | 'locationName' | 'dateLabel'> & { priceLabel?: string }
+type CardEvent = Pick<Event, 'id' | 'title' | 'club' | 'status' | 'locationName' | 'dateLabel'> & { priceLabel?: string; flyerUrl?: string | null }
+
+const cover = { height: 111, borderTopLeftRadius: 16, borderTopRightRadius: 16 } as const
+const badgeOverlay = { alignItems: 'flex-end', paddingHorizontal: 10, paddingVertical: 12 } as const
 
 const detailBadgeStyles: Partial<Record<Event['status'], string>> = {
   PUBLISHED: 'border-transparent bg-[#b5ebcd]',
@@ -45,15 +48,10 @@ export function EventCard({ event, detail = false, clubHub = false, href }: { ev
   const color = detail ? '#C9CF38' : '#605E64'
   const card = (
     <Card className="overflow-hidden rounded-2xl border border-[#e7e7e8]">
-      <View className="relative h-[111px] overflow-hidden rounded-t-2xl">
-        <LinearGradient
-          colors={['#e6e9a3', '#eef0c1']}
-          locations={[0.019, 0.921]}
-          start={{ x: 0, y: 1 }}
-          end={{ x: 1, y: 0 }}
-          style={StyleSheet.absoluteFill}
-        />
-        <View className="absolute right-2.5 top-3" pointerEvents="box-none">
+      <EventFlyerCover flyerUrl={event.flyerUrl} title={event.title} style={cover}
+        gradient={{ colors: ['#e6e9a3', '#eef0c1'], locations: [0.019, 0.921], start: { x: 0, y: 1 }, end: { x: 1, y: 0 } }}
+        overlayStyle={badgeOverlay}>
+        <View pointerEvents="box-none">
           <Badge
             variant={badgeVariant(event.status)}
             className={cn('rounded-lg px-2', detail ? 'py-[3px]' : 'py-1', (detail || event.status === 'PUBLISHED') && detailBadgeStyles[event.status], hubBadge)}
@@ -62,7 +60,7 @@ export function EventCard({ event, detail = false, clubHub = false, href }: { ev
             {detail && event.status === 'INSCRIPTION_CLOSED' ? 'Inscripciones cerradas' : badgeLabel(event.status)}
           </Badge>
         </View>
-      </View>
+      </EventFlyerCover>
       <CardContent className="p-0">
         <View className={detail ? 'gap-2 px-4 py-4' : 'px-4 pt-3'}>
           <Text className={detail ? 'font-inter-600 text-base leading-6 text-dark-900' : 'font-inter-700 text-base leading-7 text-dark-900'}>{event.title}</Text>

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, Text, View } from 'react-native'
 import { Redirect, useLocalSearchParams } from 'expo-router'
-import { LinearGradient } from 'expo-linear-gradient'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/button'
@@ -12,7 +11,9 @@ import { hubNotice } from './hub-model'
 import { clubEvents } from './event-api'
 import { publicTournamentKey } from '@/features/public-tournaments/api'
 import { EventCard as TournamentCard } from '@/features/events/components/EventCard'
-import { canEditEvent } from './event-model'
+import { canEditEvent, eventWrite, withUploadedFlyer, withoutFlyer } from './event-model'
+import { EventFlyerCover } from '@/features/events/components/EventFlyerCover'
+import { EventFlyerField } from './EventFlyerField'
 import { useRegistrationActions } from './registration-window'
 import { EventHubActions } from './EventHubActions'
 import { actionsByStatus } from './event-hub-actions'
@@ -82,12 +83,13 @@ function EventList({ clubId, inactive }: { clubId: string; inactive: boolean }) 
 function EventCard({ event }: { event: ClubEvent }) {
   const location = venueLocation(event.venues)
   return <View style={s.eventCard}>
-    <LinearGradient colors={['#e5e8a0', '#eef0c1']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.cover}>
+    <EventFlyerCover flyerUrl={event.flyerUrl} title={event.name} style={s.coverSize}
+      gradient={{ colors: ['#e5e8a0', '#eef0c1'], start: { x: 0, y: 0 }, end: { x: 1, y: 1 } }} overlayStyle={s.coverOverlay}>
       <View style={[s.badge, event.status === 'INSCRIPTION_OPEN' && s.openBadge]}><Copy small>{statusLabels[event.status]}</Copy></View>
-    </LinearGradient>
+    </EventFlyerCover>
     <View style={s.eventContent}>
       <View style={s.row}>
-        <Text className="font-inter-600" style={[s.strong, s.flex, event.status !== 'DRAFT' && { textAlign: 'center' }]}>{event.name}</Text>
+        <Text className="font-inter-600" style={[s.strong, s.flex]}>{event.name}</Text>
         {canEditEvent(event.status) && <Pressable accessibilityRole="link" accessibilityLabel={'Editar ' + event.name}
           style={s.edit} onPress={() => push(ROOT + '/' + event.id + '/edit')}><Icon name="edit" /></Pressable>}
       </View>
@@ -138,7 +140,7 @@ function HubSummary({ event }: { event: ClubEventDetail }) {
   return <TournamentCard detail clubHub event={{
     id: event.id, status: event.status, title: event.name, club: '',
     locationName: venue, dateLabel: eventDates(event.startDate, event.endDate),
-    priceLabel: event.entryFee == null ? undefined : eventPrice(event.entryFee),
+    priceLabel: event.entryFee == null ? undefined : eventPrice(event.entryFee), flyerUrl: event.flyerUrl,
   }} />
 }
 
@@ -249,6 +251,7 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
   const [invalid, setInvalid] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
+  const [flyerUploading, setFlyerUploading] = useState(false)
   const [plan, setPlan] = useState<DivisionPlan>(initialPlan)
   const pending = useRef(false)
   const options = infrastructure.data ?? []
@@ -273,7 +276,7 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
   }, [step, setStep])
 
   async function next() {
-    if (pending.current) return
+    if (pending.current || flyerUploading) return
     if (step === 1 && !validEventDates(draft)) {
       setInvalid(true)
       return
@@ -291,7 +294,7 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
     setBusy(true)
     setError(false)
     try {
-      const saved = await clubEvents.update(clubId, event.id, { ...draft, name: draft.name.trim() })
+      const saved = await clubEvents.update(clubId, event.id, eventWrite(draft))
       await cache.cancelQueries({ queryKey: detailKey(clubId, event.id) })
       cache.setQueryData(detailKey(clubId, event.id), saved)
       void cache.invalidateQueries({ queryKey: listKey(clubId) })
@@ -306,7 +309,7 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
   }
 
   if (step === 4 && !event) return <DivisionWizard clubId={clubId} draft={draft} back={back} plan={plan} setPlan={setPlan} />
-  const disabled = step === 2 && !draft.playCalendarPreset || step === 3 &&
+  const disabled = step === 1 && flyerUploading || step === 2 && !draft.playCalendarPreset || step === 3 &&
     (!infrastructure.data || !validInfrastructure(draft, infrastructure.data))
   return <Shell title={event ? 'Editar evento' : 'Crear evento'} wizard back={back}
     footer={step < 4 && <View style={{ gap: 8 }}>{event && <Button variant="secondary" style={s.soft} disabled={busy} onPress={() => replace(ROOT + '/' + event.id)}>Volver sin guardar</Button>}<Button style={s.button} className={busy ? 'disabled:opacity-100' : undefined} disabled={disabled} loading={busy} loadingLabel="Guardando evento" onPress={() => void next()}>{event && step === 3 ? 'Guardar' : 'Siguiente'}</Button></View>}>
@@ -317,6 +320,9 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
       <Field label="Fecha de inicio"><Input style={s.field} accessibilityLabel="Fecha de inicio, año mes día" placeholder="AAAA-MM-DD" maxLength={10} value={draft.startDate} onChangeText={startDate => set({ startDate })} /></Field>
       <Field label="Fecha de finalización"><Input style={s.field} accessibilityLabel="Fecha de finalización, año mes día" placeholder="AAAA-MM-DD" maxLength={10} value={draft.endDate} onChangeText={endDate => set({ endDate })} /></Field>
       {invalid && !validEventDates(draft) && <Notice error>Completá el nombre y las fechas. La fecha de finalización debe ser igual o posterior al inicio.</Notice>}
+      <EventFlyerField clubId={clubId} flyerUrl={draft.flyerUrl} onUploadingChange={setFlyerUploading}
+        onUploaded={media => setDraft(current => withUploadedFlyer(current, media))}
+        onRemove={() => setDraft(current => withoutFlyer(current, event))} />
     </>}
     {step === 2 && <>
       <Copy strong>Calendario de juego</Copy>

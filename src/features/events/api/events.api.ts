@@ -42,6 +42,7 @@ type EventSummary = {
   startDate: string
   endDate: string
   locations: { locality: string | null; province: string | null }[]
+  flyerUrl?: string | null
 }
 
 type ProfileZone = {
@@ -222,7 +223,7 @@ export function eventDisplay(event: EventSummary) {
   const start = dateFormat.format(new Date(event.startDate))
   const end = dateFormat.format(new Date(event.endDate))
   return {
-    id: event.id, title: event.title, club: event.club, status: event.status,
+    id: event.id, title: event.title, club: event.club, status: event.status, flyerUrl: event.flyerUrl ?? null,
     dateLabel: start === end ? start : start + ' – ' + end,
     locationName: event.locations
       .map(({ locality, province }) => [...new Set([locality, province].filter(Boolean))].join(', '))
