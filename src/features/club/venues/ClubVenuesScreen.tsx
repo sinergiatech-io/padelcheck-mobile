@@ -72,7 +72,7 @@ function Gate({ children }: { children: ReactNode }) {
 export function MyClubScreen() {
   const { allowed, canViewBilling } = useClubAccess()
   const links = [
-    ...(allowed ? [['Información del club', `${HOME}/info`], ['Configuración de torneos', `${HOME}/tournaments`], ['Sedes y canchas', BASE], ['Reglas de categorías', `${HOME}/categories`]] : []),
+    ...(allowed ? [['Información del club', `${HOME}/info`], ['Configuración de torneos', `${HOME}/tournaments`], ['Ranking y puntuación', `${HOME}/ranking`], ['Sedes y canchas', BASE], ['Reglas de categorías', `${HOME}/categories`]] : []),
     ...(canViewBilling ? [['Plan del club', '/club/plan']] : []),
   ]
   return <Gate><Shell title="Mi Club"><ScrollView contentContainerStyle={{ padding: 16, paddingTop: 24, gap: 32 }}><Text className="font-sans" style={{ fontSize: 16, lineHeight: 24, color: '#605e64' }}>Gestioná la información y configuración de tu club</Text>
