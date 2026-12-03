@@ -112,7 +112,7 @@ export function ClubPublicProfileScreen({ preview = false }: { preview?: boolean
                   </View>
 
                   {!preview && clubId && <View className="my-2">
-                    <Button onPress={() => router.push({ pathname: '/clubs/[clubId]/ranking', params: { clubId, fromClub: '1' } })}>Ver ranking</Button>
+                    <Button className="h-11 rounded-[8px]" onPress={() => router.push({ pathname: '/clubs/[clubId]/ranking', params: { clubId, fromClub: '1' } })}>Ver ranking</Button>
                   </View>}
 
                   {profile.status === 'INACTIVE' && (

@@ -84,7 +84,7 @@ export function RankingScreen() {
         </View>
         {failed ? <View className="mt-6 gap-4">
           <Banner tone="error" title="No pudimos cargar el ranking" />
-          <Button onPress={onRefresh}>Reintentar</Button>
+          <Button className="h-11 rounded-[8px]" onPress={onRefresh}>Reintentar</Button>
         </View>
           : loading ? <View className="mt-6"><RankingLoading>Cargando ranking...</RankingLoading></View>
             : !rows.length ? <View className="mt-6"><RankingEmpty>Todavía no hay jugadores con puntos en este ranking</RankingEmpty></View>
@@ -101,7 +101,7 @@ export function RankingScreen() {
                   <Text className="font-inter-600 text-sm">{row.points}</Text>
                 </View>)}
                 {ranking.isFetchNextPageError && <Banner tone="error" title="No pudimos cargar más posiciones" />}
-                {ranking.hasNextPage && <Button variant="ghost"
+                {ranking.hasNextPage && <Button variant="ghost" className="h-11"
                   loading={ranking.isFetchingNextPage} loadingLabel="Cargando…" onPress={() => void ranking.fetchNextPage()}>
                   {ranking.isFetchNextPageError ? 'Reintentar' : 'Ver más posiciones'}
                 </Button>}

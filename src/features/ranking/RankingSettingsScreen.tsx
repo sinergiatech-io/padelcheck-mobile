@@ -17,6 +17,7 @@ function Editor({ clubId, userId }: { clubId: string; userId: string }) {
   const insets = useSafeAreaInsets()
   const { query, values, mode, invalid, mutation, canSave, setPoint, setMode, save } = useRankingSettings(clubId, userId)
   const busy = mutation.isPending
+  const saveLabel = mutation.isError ? 'Reintentar' : 'Guardar cambios'
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
   useEffect(() => {
     if (mutation.isError || mutation.isSuccess) scroll.current?.scrollTo({ y: 0, animated: false })
@@ -28,7 +29,7 @@ function Editor({ clubId, userId }: { clubId: string; userId: string }) {
     <ScrollView ref={scroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 24 }}>
       {query.isError ? <View className="gap-4">
         <Banner tone="error" title="No pudimos cargar la configuración" />
-        <Button onPress={() => void query.refetch()}>Reintentar</Button>
+        <Button className="h-11 rounded-[8px]" onPress={() => void query.refetch()}>Reintentar</Button>
       </View> : !values ? <View className="mt-6"><RankingLoading>Cargando configuración...</RankingLoading></View> : <>
         {mutation.isError && <Banner tone="error" title="No pudimos guardar los cambios">Tus cambios siguen en el formulario.</Banner>}
         {mutation.isSuccess && <Banner tone="success" title="Cambios guardados" />}
@@ -68,8 +69,9 @@ function Editor({ clubId, userId }: { clubId: string; userId: string }) {
       </>}
     </ScrollView>
     {!!values && !query.isError && <View className="px-4 pb-6 pt-4">
-      <Button disabled={!canSave} loading={busy} loadingLabel="Guardando…" onPress={save}>
-        {busy ? 'Guardando…' : mutation.isError ? 'Reintentar' : 'Guardar cambios'}
+      <Button className={`h-12 rounded-[8px] ${!canSave && !busy ? 'bg-[#eef0c1] disabled:opacity-100' : ''}`}
+        accessibilityLabel={saveLabel} disabled={!canSave} loading={busy} loadingLabel="Guardando…" onPress={save}>
+        {!canSave && !busy ? <Text className="font-inter-500 text-sm text-[#605e64]">{saveLabel}</Text> : saveLabel}
       </Button>
     </View>}
     <ClubBottomNav onDashboard={() => router.replace('/dashboard')} onClub={() => router.replace(home)} busy={busy} bottomInset={insets.bottom} />
