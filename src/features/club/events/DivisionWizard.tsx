@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { BackHandler, Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StatusBar } from 'expo-status-bar'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
-import { ROOT, Shell, replace, s } from './EventShell'
+import { EventIcon, ROOT, Shell, replace, s } from './EventShell'
 import { divisionApi, type EventDraftWrite } from './division-api'
 import {
   catalogNames, clearIntent, criterionLabel, divisionTitle, emptySelection, errorCode, intentKey, limitReason,
   planLimitRemaining, remainingQuota, resumePlan, selectionSize, selectionSummary, toSelection, toWrites, validCriterion,
   validMaxPairs, validSelection, withoutLocalId, type DivisionPlan, type Selection, type WizardDivision,
 } from './division-model'
-import { Banner, CardAction, CardActions, CatalogState, CriterionFields, DivisionCard, LimitBanner, QuotaFields, d } from './division-ui'
+import { Banner, CatalogState, CriterionFields, DivisionCard, LimitBanner, QuotaFields, d } from './division-ui'
 import type { ClubEventDetail, EventDraft } from './event-model'
 import { detailKey, listKey } from './use-club-events'
 import { divisionsKey, useCatalog, useDivisionLimit } from './use-divisions'
@@ -59,6 +59,7 @@ export function DivisionWizard({ clubId, draft, back, plan, setPlan }: {
   const batchTooLarge = remaining !== null && selectionSize(selection) > remaining
   const reason = (left?: number) => limitReason(limit.data?.limit ?? 0, limit.data?.planCode ?? '', 'wizard', left)
   const reviewRemaining = remainingQuota(limit.data, divisions.length)
+  const addDisabled = busy || reviewRemaining === 0
 
   function goBack() {
     if (pending.current) return
@@ -197,16 +198,27 @@ export function DivisionWizard({ clubId, draft, back, plan, setPlan }: {
     {divisions.length === 0 && (blocked
       ? <Banner tone="error" title="No se puede confirmar">Agregá al menos una división válida para continuar.</Banner>
       : <Banner tone="info" title="Todavía no agregaste divisiones">Agregá al menos una división válida para continuar.</Banner>)}
-    {divisions.map(division => <View key={division.localId} style={d.gap8}>
-      <DivisionCard title={divisionTitle(division, names)} maxPairs={division.maxPairs} type={criterionLabel(division)} substitutes={division.substitutesAllowed} />
-      <CardActions>
-        <CardAction label="Editar" aria={'Editar ' + divisionTitle(division, names)} disabled={busy} onPress={() => edit(division)} />
-        <CardAction label="Quitar" aria={'Quitar ' + divisionTitle(division, names)} disabled={busy} onPress={() => remove(division)} />
-      </CardActions>
-    </View>)}
-    <Button variant="secondary" style={[s.soft, (busy || reviewRemaining === 0) && w.disabledSoft]} className="disabled:opacity-100"
-      disabled={busy || reviewRemaining === 0} onPress={add}>
-      <Text className="font-inter-500" style={[d.label, (busy || reviewRemaining === 0) && { color: '#929195' }]}>Agregar división</Text>
+    {divisions.map(division => {
+      const title = divisionTitle(division, names)
+      return <DivisionCard key={division.localId} title={title} maxPairs={division.maxPairs}
+        type={criterionLabel(division)} substitutes={division.substitutesAllowed}
+        headerActions={<View style={[d.row, d.gap8]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Editar ' + title} accessibilityState={{ disabled: busy }}
+            disabled={busy} hitSlop={2} onPress={() => edit(division)}
+            style={({ pressed }) => [w.cardAction, (busy || pressed) && w.dimmedAction]}>
+            <EventIcon name="menuEdit" />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Quitar ' + title} accessibilityState={{ disabled: busy }}
+            disabled={busy} hitSlop={2} onPress={() => remove(division)}
+            style={({ pressed }) => [w.cardAction, w.removeAction, (busy || pressed) && w.dimmedAction]}>
+            <EventIcon name="divisionRemove" />
+          </Pressable>
+        </View>} />
+    })}
+    <Button variant="secondary" style={[s.soft, w.addButton, addDisabled && w.disabledSoft]} className="disabled:opacity-100"
+      accessibilityLabel="Agregar división" disabled={addDisabled} onPress={add}
+      leftIcon={<View style={addDisabled && w.dimmedAction}><EventIcon name="divisionAdd" /></View>}>
+      <Text className="font-inter-500" style={[d.label, w.addLabel, addDisabled && w.disabledLabel]}>Agregar división</Text>
     </Button>
     {reviewRemaining === 0 && rejected === null && <LimitBanner admin={admin} reason={reason()} />}
     <Text className="font-sans" style={d.hint}>Al confirmar, el evento queda en borrador. Las inscripciones se abren después desde el evento.</Text>
@@ -233,7 +245,13 @@ function Success({ event }: { event: ClubEventDetail }) {
 
 const w = StyleSheet.create({
   title: { fontSize: 20, lineHeight: 28, color: '#120f18' },
+  cardAction: { width: 40, height: 40, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#f5f5f5' },
+  removeAction: { backgroundColor: '#fdecec' },
+  dimmedAction: { opacity: 0.5 },
+  addButton: { backgroundColor: '#fafaeb' },
+  addLabel: { color: '#6f721f' },
   disabledSoft: { backgroundColor: '#f5f5f5' },
+  disabledLabel: { color: '#929195' },
   success: { flex: 1, backgroundColor: '#120f18' },
   successBody: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 32, paddingHorizontal: 32 },
   successTitle: { fontSize: 20, lineHeight: 28, color: '#fefefe', textAlign: 'center' },

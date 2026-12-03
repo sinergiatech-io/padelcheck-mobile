@@ -22,6 +22,8 @@ export const eventIcons = {
   menuOpen: Image.resolveAssetSource(require('@/assets/club-events/menu-open.svg')),
   menuPublish: Image.resolveAssetSource(require('@/assets/club-events/menu-publish.svg')),
   menuEdit: Image.resolveAssetSource(require('@/assets/club-events/menu-edit.svg')),
+  divisionAdd: Image.resolveAssetSource(require('@/assets/club-events/division-add.svg')),
+  divisionRemove: Image.resolveAssetSource(require('@/assets/club-events/division-remove.svg')),
   menuCancel: Image.resolveAssetSource(require('@/assets/club-events/menu-cancel.svg')),
   modalClose: Image.resolveAssetSource(require('@/assets/club-events/modal-close.svg')),
   pairPlayer: Image.resolveAssetSource(require('@/assets/club-events/pair-selected-player.svg')),
