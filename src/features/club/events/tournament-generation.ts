@@ -4,7 +4,7 @@ export type SchedulingMode = 'AUTO' | 'MANUAL'
 
 export const schedulingOptions = [
   { mode: 'AUTO', title: 'Programación automática', hint: 'Asigna fecha, hora y cancha según el calendario del evento.' },
-  { mode: 'MANUAL', title: 'Sin horarios (manual)', hint: 'Genera zonas y cuadro. El club asigna horarios después.' },
+  { mode: 'MANUAL', title: 'Sin horarios (manual)', hint: 'Genera zonas y cruces. El club asigna horarios después.' },
 ] as const
 
 export const calendarRequired = 'Completá el calendario de juego para usar programación automática. También podés generar sin horarios.'
@@ -29,7 +29,7 @@ export function generationError(error: unknown) {
 export function generationSummary(divisions: Division[]) {
   const total = divisions.reduce((sum, division) => sum + (division.confirmedPairCount ?? 0), 0)
   return {
-    total: divisions.length + (divisions.length === 1 ? ' división' : ' divisiones') + ' · ' +
+    total: divisions.length + (divisions.length === 1 ? ' categoría' : ' categorías') + ' · ' +
       total + (total === 1 ? ' pareja confirmada' : ' parejas confirmadas'),
     breakdown: divisions.map(division => savedTitle(division) + ' (' + (division.confirmedPairCount ?? 0) + ')').join(' · '),
     insufficient: divisions.some(division => division.confirmedPairCount != null && division.confirmedPairCount < 6),

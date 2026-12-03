@@ -17,6 +17,14 @@ export function registrationLocal(value?: string | null) {
   return value ? argentinaDateTime.format(new Date(value)).replace(' ', 'T') : ''
 }
 
+export function registrationDeadline(value?: string | null) {
+  const local = registrationLocal(value)
+  if (!local) return null
+  const [date, time] = local.split('T')
+  const [, month, day] = date.split('-')
+  return day + '/' + month + ' · ' + time
+}
+
 function toInstant(value: string, original?: string | null) {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) || value.startsWith('0000')) return null
   if (original && registrationLocal(original) === value) return original

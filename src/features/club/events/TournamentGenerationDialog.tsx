@@ -1,5 +1,5 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Button } from '@/components/ui/button'
 import type { Division } from './division-model'
 import type { ClubEventDetail } from './event-model'
@@ -21,10 +21,10 @@ export function TournamentGenerationDialog({ clubId, event, divisions, close }: 
         <ScrollView bounces={false} contentContainerStyle={[styles.content, { paddingBottom: Math.max(36, insets.bottom) }]}>
           <View style={styles.handle} />
           <View style={styles.heading}>
-            <Text accessibilityRole="header" className="font-inter-700" style={styles.title}>Generar torneo</Text>
+            <Text accessibilityRole="header" className="font-inter-700" style={styles.title}>Generar zonas y cruces</Text>
             {errorMessage ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" className="font-inter-500"
               style={[s.copy, s.dangerText]}>{errorMessage}</Text>
-              : <Copy muted>Se crearán zonas, partidos y cuadro eliminatorio.</Copy>}
+              : <Copy muted>Se crearán las zonas y los cruces de cada categoría.</Copy>}
           </View>
           <View style={styles.summary}>
             <Copy small muted>Resumen</Copy>
@@ -49,10 +49,9 @@ export function TournamentGenerationDialog({ clubId, event, divisions, close }: 
               <Text className="font-inter-500" style={[s.copy, s.muted]}>Cancelar</Text>
             </Button>
             <Button style={[styles.button, blocked && styles.blocked]} className="disabled:opacity-100"
-              disabled={busy || blocked} accessibilityState={{ busy }} accessibilityLabel={busy ? 'Generando torneo' : 'Generar'}
+              disabled={busy || blocked} loading={busy} loadingLabel="Generando zonas y cruces"
               onPress={() => void generate()}>
-              {busy && <ActivityIndicator size="small" color="#120f18" />}
-              <Text className="font-inter-500" style={[s.copy, blocked && s.muted]}>{busy ? 'Generando…' : 'Generar'}</Text>
+              <Text className="font-inter-500" style={[s.copy, blocked && s.muted]}>Generar</Text>
             </Button>
           </View>
         </ScrollView>

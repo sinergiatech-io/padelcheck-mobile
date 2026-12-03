@@ -40,7 +40,8 @@ const detailBadgeStyles: Partial<Record<Event['status'], string>> = {
   FINISHED: 'border-transparent bg-[#e0dfe0]',
 }
 
-export function EventCard({ event, detail = false, href }: { event: CardEvent; detail?: boolean; href?: React.ComponentProps<typeof Link>['href'] }) {
+export function EventCard({ event, detail = false, clubHub = false, href }: { event: CardEvent; detail?: boolean; clubHub?: boolean; href?: React.ComponentProps<typeof Link>['href'] }) {
+  const hubBadge = clubHub && (event.status === 'DRAFT' ? 'border-transparent bg-[#adadad]' : event.status === 'CANCELLED' && 'border-transparent bg-[#f56868]')
   const color = detail ? '#C9CF38' : '#605E64'
   const card = (
     <Card className="overflow-hidden rounded-2xl border border-[#e7e7e8]">
@@ -55,8 +56,8 @@ export function EventCard({ event, detail = false, href }: { event: CardEvent; d
         <View className="absolute right-2.5 top-3" pointerEvents="box-none">
           <Badge
             variant={badgeVariant(event.status)}
-            className={cn('rounded-lg px-2', detail ? 'py-[3px]' : 'py-1', (detail || event.status === 'PUBLISHED') && detailBadgeStyles[event.status])}
-            textClassName={cn('font-sans', detail && 'text-[12px] leading-4', (detail || event.status === 'PUBLISHED') && detailBadgeStyles[event.status] && 'text-dark-900')}
+            className={cn('rounded-lg px-2', detail ? 'py-[3px]' : 'py-1', (detail || event.status === 'PUBLISHED') && detailBadgeStyles[event.status], hubBadge)}
+            textClassName={cn('font-sans', detail && 'text-[12px] leading-4', (hubBadge || (detail || event.status === 'PUBLISHED') && detailBadgeStyles[event.status]) && 'text-dark-900')}
           >
             {detail && event.status === 'INSCRIPTION_CLOSED' ? 'Inscripciones cerradas' : badgeLabel(event.status)}
           </Badge>

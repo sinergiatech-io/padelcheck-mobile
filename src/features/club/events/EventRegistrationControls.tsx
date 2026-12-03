@@ -1,82 +1,20 @@
-import { router } from 'expo-router'
-import { setStringAsync } from 'expo-clipboard'
-import { useState } from 'react'
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Copy, EventIcon, Notice, s } from './EventShell'
 import type { ClubEventDetail } from './event-model'
-import { tournamentUrl } from '@/features/public-tournaments/api'
-import { canEditEvent } from './event-model'
-import { registrationLocal, type useRegistrationActions, useRegistrationWindow } from './registration-window'
+import { registrationDeadline, type useRegistrationActions, useRegistrationWindow } from './registration-window'
 
-export function EventRegistrationControls({ actions, event, blocked, edit, requestCancel, manage }: { actions: ReturnType<typeof useRegistrationActions>; event: ClubEventDetail; blocked: boolean; edit: () => void; requestCancel: () => void; manage: () => void }) {
-  const [operation, setOperation] = useState<'open' | 'publish' | null>(null)
-  function publish() { setOperation('publish'); void actions.apply('publish') }
-  function openRegistration() { setOperation('open'); void actions.apply('open') }
-  const [clipboard, setClipboard] = useState<'copied' | 'failed' | null>(null)
-  const editable = canEditEvent(event.status)
-  const visible = event.status !== 'DRAFT' && event.status !== 'CANCELLED'
-  const disabled = blocked || actions.busy
-  const [dialog, setDialog] = useState<'window' | 'close' | 'unpublish' | null>(null)
-  const open = event.status === 'INSCRIPTION_OPEN'
-  const deadline = registrationLocal(event.registrationCloseAt).replace('T', ' ')
-  function show(next: typeof dialog) {
-    actions.clearError()
-    setDialog(next)
-  }
-
-  async function copy() {
-    try {
-      if (!await setStringAsync(tournamentUrl(event.id))) throw new Error('Clipboard unavailable')
-      setClipboard('copied')
-    } catch {
-      setClipboard('failed')
-    }
-  }
-
-  return <>
-    {event.status === 'PUBLISHED' && <Notice success>Tu torneo ya es público. Los cambios guardados se ven en la página pública.</Notice>}
-    {event.status === 'DRAFT' && <Button style={s.button} disabled={blocked || (actions.busy && operation !== 'publish') || event.divisionCount === 0}
-      loading={actions.busy && operation === 'publish'} loadingLabel="Publicando" onPress={() => publish()}>Publicar</Button>}
-    {(open || editable) && <View style={s.hubGap}>
-      {open && <Button style={s.button} onPress={manage}>Gestionar inscripciones</Button>}
-      {open ? <Button variant="secondary" style={s.soft} disabled={disabled} onPress={() => show('close')}>Cerrar inscripción</Button> :
-        <Button variant={event.status === 'DRAFT' ? 'secondary' : 'primary'} style={event.status === 'DRAFT' ? s.soft : s.button} loading={actions.busy && !dialog && operation === 'open'} loadingLabel="Abriendo inscripción"
-          disabled={blocked || (actions.busy && operation !== 'open') || event.divisionCount === 0} onPress={openRegistration}>Abrir inscripción</Button>}
-      {!open && event.divisionCount === 0 && <Copy small muted>Agregá al menos una categoría para abrir.</Copy>}
-      <Button variant="secondary" style={s.soft} disabled={disabled} onPress={() => show('window')}>
-        {event.registrationOpenAt ? 'Editar ventana' : 'Configurar ventana'}
-      </Button>
-      {open && event.registrationCloseMode === 'AUTOMATIC' && deadline &&
-        <Copy small muted>Cierre automático el {deadline} (hora argentina).</Copy>}
-    </View>}
-    {visible && <View style={s.hubGap}>
-      <Button variant="secondary" style={s.soft} disabled={disabled} onPress={() => void copy()}>Copiar enlace</Button>
-      <Button variant="ghost" disabled={disabled} onPress={() => router.push({ pathname: '/tournaments/[eventId]', params: { eventId: event.id } })}>Ver página pública</Button>
-      {event.status === 'PUBLISHED' && <Button variant="ghost" disabled={disabled} onPress={() => show('unpublish')}>Volver a borrador</Button>}
-      {clipboard && <Notice error={clipboard === 'failed'}>{clipboard === 'copied' ? 'Enlace copiado' : 'No pudimos copiar el enlace. Volvé a intentar.'}</Notice>}
-    </View>}
-    {editable && <View style={s.row}>
-      <Button variant="secondary" style={[s.soft, s.flex]} disabled={disabled} onPress={edit}>Editar evento</Button>
-      {event.status === 'DRAFT' && <Button variant="destructive" style={s.flex} disabled={disabled} onPress={requestCancel}>Cancelar evento</Button>}
-    </View>}
-    {!dialog && actions.error && <Notice error>{actions.error}</Notice>}
-    {dialog && <RegistrationDialog event={event} kind={dialog} actions={actions} close={() => show(null)} />}
-  </>
-}
-
-function RegistrationDialog({ event, kind, actions, close }: {
+export function RegistrationDialog({ event, kind, actions, close }: {
   event: ClubEventDetail; kind: 'window' | 'close' | 'unpublish'; actions: ReturnType<typeof useRegistrationActions>; close: () => void
 }) {
   const insets = useSafeAreaInsets()
   const editing = kind === 'window'
   const unpublish = kind === 'unpublish'
   const form = useRegistrationWindow(event)
-  return <Modal transparent animationType="fade" onRequestClose={() => { if (!actions.busy) close() }}>
-    {unpublish ? <View className="flex-1 bg-[#f6f6f6]" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }} accessibilityViewIsModal>
+  return unpublish ? <View className="flex-1 bg-[#f6f6f6]" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }} accessibilityViewIsModal>
       <View className="min-h-14 flex-row items-center gap-2 bg-[#120f18] px-4">
         <Pressable accessibilityRole="button" accessibilityLabel="Volver" disabled={actions.busy} onPress={close} className="size-11 items-center justify-center">
           <ArrowBackIcon />
@@ -119,7 +57,9 @@ function RegistrationDialog({ event, kind, actions, close }: {
                 onPress={() => form.setMode(mode)}>{mode === 'MANUAL' ? 'Manual' : 'Por fecha'}</Button>)}
             </View>
             {form.mode === 'AUTOMATIC' && <Copy small muted>Al llegar la fecha, la inscripción se cierra automáticamente.</Copy>}
-          </> : <Copy muted>Las parejas se conservan. Podés gestionarlas hasta generar zonas.</Copy>}
+          </> : <Copy muted>Las parejas ya no podrán inscribirse. {event.registrationCloseMode === 'AUTOMATIC' && event.registrationCloseAt
+          ? 'Si no la cerrás ahora, la inscripción cierra el ' + registrationDeadline(event.registrationCloseAt) + '.'
+          : 'Podés gestionar las parejas inscriptas hasta generar zonas y cruces.'}</Copy>}
           {actions.error && <Notice error>{actions.error}</Notice>}
           <View style={s.row}>
             <Button variant="secondary" style={[s.soft, s.flex]} disabled={actions.busy} onPress={close}>Cancelar</Button>
@@ -131,6 +71,5 @@ function RegistrationDialog({ event, kind, actions, close }: {
           </View>
         </ScrollView>
       </View>
-    </KeyboardAvoidingView>}
-  </Modal>
+    </KeyboardAvoidingView>
 }
