@@ -172,7 +172,7 @@ export function guardRedirect(
   const clubRoot = platform === 'web' ? WEB_CLUB_ROOT : NATIVE_CLUB_ROOT
   const clubSettings = path === '/club/settings' || path === '/club/settings/categories'
     || path === '/club/settings/info' || path === '/club/settings/info/preview'
-    || path === '/club/settings/tournaments'
+    || path === '/club/settings/tournaments' || path === '/club/settings/ranking'
     || path === '/club/settings/venues' || path.startsWith('/club/settings/venues/')
     || path === '/club/plan' || isClubEventsPath(path) || path.startsWith('/club/plan/')
   const clubPlayer = /^\/club\/players(?:\/[\w-]+)?$/.test(path)
@@ -215,13 +215,13 @@ function registeredPath(platform: AccessPlatform, candidate: string) {
     if (/^\/app\/events\/[\w-]+(?:\/categories\/[\w-]+(?:\/(?:enroll|inscripciones|clasificatoria|cuadros|resultados))?)?$/.test(candidate)) return true
     return ['/app/events', '/app/events/location', '/app', '/app/my-tournaments', '/club/plan',
       '/club/settings', '/club/settings/info', '/club/settings/info/preview', '/club/settings/tournaments',
-      '/club/settings/categories', '/club/settings/venues'].includes(candidate)
+      '/club/settings/categories', '/club/settings/venues', '/club/settings/ranking'].includes(candidate)
   }
   if (/^\/events\/[\w-]+(?:\/categories\/[\w-]+(?:\/(?:enroll|inscripciones|clasificatoria|cuadros|resultados))?)?$/.test(candidate)) return true
   if (/^\/(?:player\/[\w-]+(?:\/history(?:\/[\w-]+\/[\w-]+\/results)?)?|profile-settings\/(?:edit|security|password))$/.test(candidate)) return true
   return ['/events', '/dashboard', '/my-tournaments', '/players', '/settings', '/club', '/club/plan',
     '/club/settings', '/club/settings/info', '/club/settings/tournaments', '/club/settings/categories',
-    '/club/settings/venues'].includes(candidate)
+    '/club/settings/venues', '/club/settings/ranking'].includes(candidate)
 }
 
 export function accountEntry(
