@@ -9,9 +9,10 @@ import type { ClubEventDetail } from './event-model'
 import { savedTitle } from './division-model'
 import {
   actionLabel, actionsFor, bracketLayout, fixtureReadDenied, pairLabel, pairNames, roundsFor, scheduleLabel,
-  standingsColumns, standingValues, type FixtureMatch, type FixtureTab, type MatchOperation,
+  standingsColumns, standingValues, zoneHasStarted, type FixtureMatch, type FixtureTab, type MatchOperation,
 } from './match-fixture'
 import { MatchDialog } from './MatchDialog'
+import { PairSwapDialog } from './PairSwapDialog'
 import { useClubFixture } from './use-club-fixture'
 
 const assets = {
@@ -53,6 +54,8 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
   const division = divisions.find(item => item.id === divisionId)
   const [tab, setTab] = useState<FixtureTab>('Partidos')
   const [onlyUnscheduled, setOnlyUnscheduled] = useState(initiallyUnscheduled)
+  const [swapping, setSwapping] = useState(false)
+  const [swapSaved, setSwapSaved] = useState(false)
   const unscheduled = data.matches.filter(match => match.status === 'UNSCHEDULED')
   const visible = onlyUnscheduled && (initiallyUnscheduled || unscheduled.length) ? unscheduled : data.matches
   const rounds = roundsFor(data.matches)
@@ -66,6 +69,14 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
     manual: event.schedulingMode === 'MANUAL',
     show: data.show,
   }
+  const playedZones = data.zones.filter(zone => zone.matches.some(zoneHasStarted))
+  const availableZones = data.zones.filter(zone => zone.pairs.size > 0 && !playedZones.includes(zone))
+  const knockoutResolved = data.matches.some(match => match.stageType === 'ELIMINATION' && (match.homePair || match.awayPair))
+  let swapBlocked = null
+  if (inactive) swapBlocked = 'El club está inactivo.'
+  else if (!card.open) swapBlocked = 'El evento o la categoría está cerrado.'
+  else if (knockoutResolved) swapBlocked = 'El cuadro eliminatorio ya tiene parejas asignadas.'
+  else if (availableZones.length < 2) swapBlocked = 'Se necesitan dos zonas sin partidos en curso, resultados ni walkovers.'
 
   return <Shell title={event.name} back={() => replace(base)} fixture refresh={refresh}>
     <View style={styles.heading}>
@@ -113,6 +124,13 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
         {data.zones.length > 0 && data.standings.isPending && <Copy muted>Cargando clasificación…</Copy>}
         {data.standings.isError && <Retry retry={refresh.onRefresh}>No pudimos actualizar la clasificación.</Retry>}
         {data.fixture.isSuccess && data.matches.length > 0 && data.zones.length === 0 && <Copy muted>Todavía no hay zonas.</Copy>}
+        {division && data.fixture.isSuccess && data.zones.length > 0 && <View style={styles.swapAction}>
+          <Button variant="secondary" style={styles.swapButton} disabled={!!swapBlocked || data.busy}
+            accessibilityHint={swapBlocked ?? undefined}
+            onPress={() => { setSwapSaved(false); setSwapping(true) }}>Intercambiar parejas</Button>
+          {swapBlocked && <Copy muted>{swapBlocked}</Copy>}
+          {swapSaved && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.muted}>Parejas intercambiadas.</Text>}
+        </View>}
         {data.zones.map(zone => <View key={zone.id} style={styles.zone}>
           <View style={styles.zoneHeading}><FixtureIcon name="trophy" /><Copy strong>{zone.name}</Copy></View>
           {data.standings.data?.[zone.id] && <>
@@ -150,6 +168,9 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
     </>}
     {data.operation && !denied && <MatchDialog clubId={clubId} event={event} operation={data.operation} mode={division?.thirdSetMode ?? 'NORMAL_SET'}
       busy={data.busy} error={data.error} save={data.save} close={() => data.show(null)} />}
+    {swapping && !denied && <PairSwapDialog zones={availableZones} unavailableZones={playedZones.map(zone => zone.name)}
+      blocked={swapBlocked} busy={data.busy} save={data.swapPairs}
+      close={saved => { setSwapping(false); setSwapSaved(!!saved) }} />}
   </Shell>
 }
 
@@ -220,6 +241,8 @@ const styles = StyleSheet.create({
   label: { color: '#120f18', fontSize: 14, lineHeight: 20 },
   subtitle: { color: '#120f18', fontSize: 16, lineHeight: 24 },
   list: { gap: 8 },
+  swapAction: { alignItems: 'flex-start', gap: 8 },
+  swapButton: { minHeight: 44, borderRadius: 8 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   filter: { height: 40, borderRadius: 8, paddingHorizontal: 20 },
   filterOff: { backgroundColor: '#e7e7e8' },
