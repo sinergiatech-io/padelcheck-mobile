@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/context/AuthContext'
 import { ApiError, apiClient } from '@/lib/api-client'
 import { fetchPlayerPage } from '@/features/players/use-player-search'
@@ -14,6 +14,12 @@ export type Entry = {
   waitlistPosition: number | null
 }
 
+type ClubEntry = Entry & {
+  player2Id: string
+  player1Payment?: { paid: boolean }
+  player2Payment?: { paid: boolean }
+}
+
 export type EntryScope = { clubId: string; eventId: string; divisionId: string }
 export type PairPlayer = Awaited<ReturnType<typeof fetchPlayerPage>>['items'][number]
 
@@ -22,13 +28,30 @@ function entriesPath({ clubId, eventId, divisionId }: EntryScope) {
     '/divisions/' + encodeURIComponent(divisionId) + '/entries'
 }
 
+function entriesKey(userId: string | undefined, scope: EntryScope) {
+  return ['club-division-entries', userId, scope.clubId, scope.eventId, scope.divisionId]
+}
+
 export function useDivisionEntries(scope: EntryScope, enabled = true) {
   const { user } = useAuth()
   return useQuery({
-    queryKey: ['club-division-entries', user?.userId, scope.clubId, scope.eventId, scope.divisionId],
-    queryFn: ({ signal }) => apiClient.get<Entry[]>(entriesPath(scope), { signal, timeoutMs: 15000 }),
+    queryKey: entriesKey(user?.userId, scope),
+    queryFn: ({ signal }) => apiClient.get<ClubEntry[]>(entriesPath(scope), { signal, timeoutMs: 15000 }),
     enabled,
     retry: false,
+  })
+}
+
+export function useSetEntryPlayerPayment(scope: EntryScope, entryId: string, playerId: string) {
+  const { user } = useAuth()
+  const cache = useQueryClient()
+  return useMutation({
+    mutationFn: (paid: boolean) => apiClient.patch<void>(
+      entriesPath(scope) + '/' + encodeURIComponent(entryId) + '/players/' + encodeURIComponent(playerId) + '/payment',
+      { paid },
+      { timeoutMs: 15000 },
+    ),
+    onSettled: () => cache.invalidateQueries({ queryKey: entriesKey(user?.userId, scope), exact: true }),
   })
 }
 
