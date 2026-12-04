@@ -142,6 +142,8 @@ export type Event = {
 }
 
 export type PlayerEventCategory = Pick<EventCategory, 'id' | 'name' | 'playerCount' | 'canEnroll'> & {
+  displayName?: string
+  confirmedPairCount?: number
   maxPairs?: number
   substitutesAllowed?: boolean
   registrationOpen?: boolean

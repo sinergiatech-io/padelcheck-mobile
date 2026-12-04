@@ -1,7 +1,6 @@
 import { errorCode } from './division-model'
 
 export type ThirdSetMode = 'NORMAL_SET' | 'SUPER_TIEBREAK'
-export type FixtureTab = 'Partidos' | 'Clasificatoria' | 'Cuadros'
 export type MatchScore = {
   homeGames: number | null; awayGames: number | null
   homeTiebreak: number | null; awayTiebreak: number | null

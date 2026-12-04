@@ -99,11 +99,11 @@ export function entryError(error: unknown) {
   const code = error instanceof ApiError ? error.code : undefined
   if (code && categoryErrors.has(code)) return {
     title: 'Revisá la categoría',
-    detail: 'La categoría de la pareja no cumple con las reglas de esta división.',
+    detail: 'La categoría de la pareja no cumple con las reglas de esta categoría.',
   }
   if (code === 'GENDER_MISMATCH') return {
     title: 'Revisá la rama',
-    detail: 'La pareja no cumple con la rama de esta división.',
+    detail: 'La pareja no cumple con la rama de esta categoría.',
   }
   if (code === 'PLAN_ENTRY_LIMIT_EXCEEDED') return {
     title: 'No pudimos confirmar la pareja',
@@ -111,8 +111,8 @@ export function entryError(error: unknown) {
     planLimit: true,
   }
   if (code === 'DIVISION_FULL_NO_SUBSTITUTES') return {
-    title: 'La división está completa',
-    detail: 'Esta división no admite suplentes.',
+    title: 'La categoría está completa',
+    detail: 'Esta categoría no admite suplentes.',
   }
   if (code === 'EVENT_REGISTRATION_DEADLINE_PASSED') return {
     title: 'Inscripción cerrada',

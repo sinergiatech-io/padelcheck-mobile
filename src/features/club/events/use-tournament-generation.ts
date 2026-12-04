@@ -44,9 +44,9 @@ export function useTournamentGeneration(clubId: string, event: ClubEventDetail, 
 export const fixtureKey = (clubId: string, eventId: string, divisionId: string) =>
   ['club-division-fixture', clubId, eventId, divisionId] as const
 
-export function useDivisionFixture(clubId: string, eventId: string, divisionId: string) {
+export function useDivisionFixture(clubId: string, eventId: string, divisionId: string, enabled: boolean) {
   return useQuery({
-    queryKey: fixtureKey(clubId, eventId, divisionId), retry: false,
+    queryKey: fixtureKey(clubId, eventId, divisionId), retry: false, enabled,
     queryFn: ({ signal }) => clubEvents.fixture(clubId, eventId, divisionId, signal),
   })
 }

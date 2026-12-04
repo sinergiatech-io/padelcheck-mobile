@@ -32,20 +32,34 @@ function toInstant(value: string, original?: string | null) {
   return Number.isFinite(date.getTime()) && registrationLocal(date.toISOString()) === value ? date.toISOString() : null
 }
 
-export function useRegistrationWindow(event: ClubEventDetail) {
-  const [start, setStart] = useState(() => registrationLocal(event.registrationOpenAt))
-  const [end, setEnd] = useState(() => registrationLocal(event.registrationCloseAt))
-  const [fee, setFee] = useState(() => String(event.entryFee ?? 0))
-  const [mode, setMode] = useState<RegistrationWindow['registrationCloseMode']>(event.registrationCloseMode ?? 'MANUAL')
-  const registrationOpenAt = toInstant(start, event.registrationOpenAt)
-  const registrationCloseAt = toInstant(end, event.registrationCloseAt)
+export function useRegistrationWindow(event?: ClubEventDetail, optional = false) {
+  const [start, setStart] = useState(() => registrationLocal(event?.registrationOpenAt))
+  const [end, setEnd] = useState(() => registrationLocal(event?.registrationCloseAt))
+  const [fee, setFee] = useState(() => optional && !event?.entryFee && !event?.registrationOpenAt && !event?.registrationCloseAt
+    ? '' : String(event?.entryFee ?? 0))
+  const [mode, setMode] = useState<RegistrationWindow['registrationCloseMode']>(event?.registrationCloseMode ?? 'MANUAL')
+  const registrationOpenAt = toInstant(start, event?.registrationOpenAt)
+  const registrationCloseAt = toInstant(end, event?.registrationCloseAt)
   const trimmedFee = fee.trim().replace(',', '.')
-  const window = registrationOpenAt && registrationCloseAt &&
-      Date.parse(registrationOpenAt) < Date.parse(registrationCloseAt) && /^\d{1,8}(\.\d{1,2})?$/.test(trimmedFee)
+  const validFee = /^\d{1,8}(\.\d{1,2})?$/.test(trimmedFee)
+  const ordered = !registrationOpenAt || !registrationCloseAt || Date.parse(registrationOpenAt) < Date.parse(registrationCloseAt)
+  const window = registrationOpenAt && registrationCloseAt && ordered && validFee
     ? { registrationOpenAt, registrationCloseAt, registrationCloseMode: mode, entryFee: Number(trimmedFee) }
     : null
 
-  return { start, setStart, end, setEnd, fee, setFee, mode, setMode, window }
+  const draftError = (start || event?.registrationOpenAt) && !registrationOpenAt ? 'Ingresá un inicio de inscripción válido.'
+    : (end || event?.registrationCloseAt || mode === 'AUTOMATIC') && !registrationCloseAt ? 'Ingresá un cierre de inscripción válido.'
+    : !ordered ? 'El cierre de inscripción debe ser posterior al inicio.'
+    : (trimmedFee || event?.entryFee) && !validFee ? 'Ingresá un precio de 0 o más, con hasta ocho enteros y dos decimales.'
+    : null
+  const draftWindow: Partial<RegistrationWindow> = {
+    ...(registrationOpenAt && registrationOpenAt !== event?.registrationOpenAt ? { registrationOpenAt } : {}),
+    ...(registrationCloseAt && registrationCloseAt !== event?.registrationCloseAt ? { registrationCloseAt } : {}),
+    ...(validFee && Number(trimmedFee) !== event?.entryFee ? { entryFee: Number(trimmedFee) } : {}),
+    ...(mode !== (event?.registrationCloseMode ?? 'MANUAL') || (!event && registrationOpenAt && registrationCloseAt)
+      ? { registrationCloseMode: mode } : {}),
+  }
+  return { start, setStart, end, setEnd, fee, setFee, mode, setMode, window, draftError, draftWindow }
 }
 
 type EventChange = 'open' | 'close' | 'publish' | 'unpublish' | RegistrationWindow
@@ -56,7 +70,7 @@ export function useRegistrationActions(clubId: string, eventId: string) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function apply(action: EventChange) {
+  async function apply(action: EventChange, onError?: (code?: string) => void) {
     if (pending.current) return false
     pending.current = true
     setBusy(true)
@@ -89,6 +103,7 @@ export function useRegistrationActions(clubId: string, eventId: string) {
       if (failure instanceof ApiError && failure.status === 409) {
         void cache.invalidateQueries({ queryKey: detailKey(clubId, eventId) })
       }
+      onError?.(code)
       return false
     } finally {
       pending.current = false

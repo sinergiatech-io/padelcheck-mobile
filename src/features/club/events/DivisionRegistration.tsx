@@ -60,7 +60,7 @@ export function DivisionRegistration({ scope, open, readOnly = false, admin, div
       <Text accessibilityRole="header" className="font-inter-600 text-sm text-dark-900">
         {entries.data ? 'Parejas confirmadas: ' + confirmed.length + ' / ' + maxPairs : 'Inscripciones'}
       </Text>
-      {open && (!full || substitutesAllowed) && <Button style={s.button} onPress={() => {
+      {open && entries.isSuccess && (!full || substitutesAllowed) && <Button style={s.button} onPress={() => {
         setNotice(null)
         setShowModal(true)
       }}>{full ? '+ Suplente' : 'Inscribir'}</Button>}

@@ -39,25 +39,7 @@ export function RegistrationDialog({ event, kind, actions, close }: {
           <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" disabled={actions.busy} onPress={close}><EventIcon name="modalClose" /></Pressable>
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.dialogContent}>
-          {editing ? <>
-            <Copy small muted>Hora argentina · AAAA-MM-DD HH:MM</Copy>
-            <Copy small muted>Inicio</Copy>
-            <Input accessibilityLabel="Inicio" placeholder="AAAA-MM-DD HH:MM" value={form.start.replace('T', ' ')}
-              editable={!actions.busy} onChangeText={value => form.setStart(value.replace(' ', 'T'))} />
-            <Copy small muted>Cierre</Copy>
-            <Input accessibilityLabel="Cierre" placeholder="AAAA-MM-DD HH:MM" value={form.end.replace('T', ' ')}
-              editable={!actions.busy} onChangeText={value => form.setEnd(value.replace(' ', 'T'))} />
-            <Copy small muted>Precio por pareja (ARS)</Copy>
-            <Input accessibilityLabel="Precio por pareja" keyboardType="decimal-pad" value={form.fee} editable={!actions.busy} onChangeText={form.setFee} />
-            <Copy small muted>Modo de cierre</Copy>
-            <View style={s.row} accessibilityRole="radiogroup">
-              {(['MANUAL', 'AUTOMATIC'] as const).map(mode => <Button key={mode} accessibilityRole="radio"
-                accessibilityState={{ checked: mode === form.mode }} style={s.flex}
-                variant={mode === form.mode ? 'primary' : 'secondary'} disabled={actions.busy}
-                onPress={() => form.setMode(mode)}>{mode === 'MANUAL' ? 'Manual' : 'Por fecha'}</Button>)}
-            </View>
-            {form.mode === 'AUTOMATIC' && <Copy small muted>Al llegar la fecha, la inscripción se cierra automáticamente.</Copy>}
-          </> : <Copy muted>Las parejas ya no podrán inscribirse. {event.registrationCloseMode === 'AUTOMATIC' && event.registrationCloseAt
+          {editing ? <RegistrationWindowFields form={form} disabled={actions.busy} /> : <Copy muted>Las parejas ya no podrán inscribirse. {event.registrationCloseMode === 'AUTOMATIC' && event.registrationCloseAt
           ? 'Si no la cerrás ahora, la inscripción cierra el ' + registrationDeadline(event.registrationCloseAt) + '.'
           : 'Podés gestionar las parejas inscriptas hasta generar zonas y cruces.'}</Copy>}
           {actions.error && <Notice error>{actions.error}</Notice>}
@@ -72,4 +54,28 @@ export function RegistrationDialog({ event, kind, actions, close }: {
         </ScrollView>
       </View>
     </KeyboardAvoidingView>
+}
+
+export function RegistrationWindowFields({ form, disabled = false }: {
+  form: ReturnType<typeof useRegistrationWindow>; disabled?: boolean
+}) {
+  return <>
+    <Copy small muted>Hora argentina · AAAA-MM-DD HH:MM</Copy>
+    <Copy small muted>Inicio</Copy>
+    <Input accessibilityLabel="Inicio" placeholder="AAAA-MM-DD HH:MM" value={form.start.replace('T', ' ')}
+      editable={!disabled} onChangeText={value => form.setStart(value.replace(' ', 'T'))} />
+    <Copy small muted>Cierre</Copy>
+    <Input accessibilityLabel="Cierre" placeholder="AAAA-MM-DD HH:MM" value={form.end.replace('T', ' ')}
+      editable={!disabled} onChangeText={value => form.setEnd(value.replace(' ', 'T'))} />
+    <Copy small muted>Precio por pareja (ARS)</Copy>
+    <Input accessibilityLabel="Precio por pareja" keyboardType="decimal-pad" value={form.fee} editable={!disabled} onChangeText={form.setFee} />
+    <Copy small muted>Modo de cierre</Copy>
+    <View style={s.row} accessibilityRole="radiogroup">
+      {(['MANUAL', 'AUTOMATIC'] as const).map(mode => <Button key={mode} accessibilityRole="radio"
+        accessibilityState={{ checked: mode === form.mode }} style={s.flex}
+        variant={mode === form.mode ? 'primary' : 'secondary'} disabled={disabled}
+        onPress={() => form.setMode(mode)}>{mode === 'MANUAL' ? 'Manual' : 'Por fecha'}</Button>)}
+    </View>
+    {form.mode === 'AUTOMATIC' && <Copy small muted>Al llegar la fecha, la inscripción se cierra automáticamente.</Copy>}
+  </>
 }

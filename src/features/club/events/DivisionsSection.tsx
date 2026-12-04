@@ -1,23 +1,21 @@
-import { canEditEvent } from './event-model'
 import { useEffect, useRef, useState } from 'react'
 import { BackHandler, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
-import { Copy, EventIcon, ROOT, Shell, push, replace, s, useManualRefresh } from './EventShell'
+import { Copy, EventIcon, ROOT, Shell, push, replace, s } from './EventShell'
 import { divisionApi } from './division-api'
-import { useDivisionEntries } from './club-pair-registration'
-import { DivisionRegistration } from './DivisionRegistration'
+import { DivisionFixture } from './DivisionFixture'
 import {
   activeDivisions, catalogNames, savedTitle, criterionLabel, divisionTitle, divisionWrite, emptySelection, errorCode, limitReason, planLimitRemaining,
-  remainingQuota, savedCatalog, selectionSize, selectionSummary, toSelection, toWrites, validCriterion, validMaxPairs,
+  remainingQuota, selectionSize, selectionSummary, toSelection, toWrites, validCriterion, validMaxPairs,
   validSelection, type Division, type Selection,
 } from './division-model'
-import { Banner, CardAction, CardActions, CatalogState, CriterionFields, DivisionCard, LimitBanner, QuotaFields, d } from './division-ui'
-import { statusLabels, type ClubEventDetail } from './event-model'
+import { Banner, CatalogState, CriterionFields, DivisionCard, LimitBanner, QuotaFields, d } from './division-ui'
+import { canEditEvent, type ClubEventDetail } from './event-model'
 import { categoryCount } from './hub-model'
 import { categoryFixtureHint, categoryHint, categoryOccupancy } from './event-hub-actions'
-import { detailKey, listKey, useEventDetail } from './use-club-events'
+import { detailKey, listKey } from './use-club-events'
 import { divisionsKey, limitKey, useCatalog, useDivisionLimit, useDivisions } from './use-divisions'
 
 /** One-shot «Cambios guardados» notice for the hub the editor returns to (navigation params stay clean). */
@@ -112,12 +110,20 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
           <Button size="lg" style={fixtureStyles.button} onPress={() => push(target + '/unscheduled')}>Asignar horarios</Button>
         </View>}
         {editable && <View style={fixtureStyles.action}>
-          <Copy small muted>{criterionLabel(division)} · {division.substitutesAllowed ? 'Admite suplentes' : 'Sin suplentes'}</Copy>
-          <CardActions>
-            <CardAction label="Editar" aria={'Editar ' + title} onPress={() => push(base + '/' + division.id + '/edit')} />
-            <CardAction label="Cancelar categoría" disabled={mustKeepDivision} aria={'Cancelar categoría ' + title} onPress={() => { setCancelled(false); setCancelling(division) }} />
-            {mustKeepDivision && <Copy small muted>Volvé a borrador para cancelar la última categoría.</Copy>}
-          </CardActions>
+          <View style={[s.row, { gap: 8 }]}>
+            <View style={s.flex}><Copy small muted>{criterionLabel(division)} · {division.substitutesAllowed ? 'Admite suplentes' : 'Sin suplentes'}</Copy></View>
+            <Pressable accessibilityRole="button" accessibilityLabel={'Editar ' + title}
+              style={[fixtureStyles.categoryAction, { backgroundColor: '#fff5e7' }]} onPress={() => push(base + '/' + division.id + '/edit')}>
+              <EventIcon name="menuEdit" />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={'Cancelar categoría ' + title}
+              accessibilityState={{ disabled: mustKeepDivision }} disabled={mustKeepDivision}
+              style={[fixtureStyles.categoryAction, { backgroundColor: '#fdecec' }, mustKeepDivision && { opacity: 0.5 }]}
+              onPress={() => { setCancelled(false); setCancelling(division) }}>
+              <EventIcon name="divisionRemove" />
+            </Pressable>
+          </View>
+          {mustKeepDivision && <Copy small muted>Volvé a borrador para cancelar la última categoría.</Copy>}
         </View>}
       </View>
     })}
@@ -145,6 +151,7 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
 const fixtureStyles = StyleSheet.create({
   card: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 15, gap: 12 },
   body: { flex: 1, gap: 8 },
+  categoryAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
   action: { paddingHorizontal: 15, paddingBottom: 15 },
   button: { height: 40, borderRadius: 8, backgroundColor: '#c9cf38' },
 })
@@ -196,17 +203,16 @@ function CancelDivisionDialog({ clubId, eventId, division, close, done }: {
 }
 
 /**
- * Hub add / edit / view of one category. DRAFT: configuration (KAN-77 3090:33678) then quota and
- * substitutes (3088:33060). Outside DRAFT the quota screen is read-only (3094:33750).
+ * Add or edit a category. Read-only access uses the category tabs.
  */
-export function DivisionScreen({ clubId, event, divisionId, inactive, mode }: {
-  clubId: string; event: ClubEventDetail; divisionId: string | null; inactive: boolean; mode: 'new' | 'edit' | 'view'
+export function DivisionScreen({ clubId, event, divisionId, inactive }: {
+  clubId: string; event: ClubEventDetail; divisionId: string | null; inactive: boolean
 }) {
   const divisions = useDivisions(clubId, event.id)
   const division = divisionId ? divisions.data?.find(item => item.id === divisionId) : undefined
   const leave = () => replace(ROOT + '/' + event.id)
   if (divisionId && divisions.isSuccess && !division) {
-    return <Shell title="Consultar categoría" wizard back={leave}><Banner tone="error" title="No encontramos la categoría">Volvé al evento para ver sus categorías.</Banner></Shell>
+    return <Shell title="Editar categoría" wizard back={leave}><Banner tone="error" title="No encontramos la categoría">Volvé al evento para ver sus categorías.</Banner></Shell>
   }
   if (divisionId && !division) {
     return <Shell title="Editar categoría" wizard back={leave}>
@@ -217,9 +223,9 @@ export function DivisionScreen({ clubId, event, divisionId, inactive, mode }: {
       </>}
     </Shell>
   }
-  const readOnly = inactive || !canEditEvent(event.status) || division?.status === 'CANCELLED' || mode === 'view'
-  if (division && readOnly) return <DivisionView key={clubId + '/' + event.id + '/' + division.id}
-    clubId={clubId} event={event} division={division} inactive={inactive} divisions={divisions} leave={leave} />
+  const readOnly = inactive || divisions.isError || !canEditEvent(event.status) || division?.status === 'CANCELLED'
+  if (division && readOnly) return <DivisionFixture clubId={clubId} event={event}
+    divisionId={division.id} initiallyUnscheduled={false} inactive={inactive} />
   if (!division && readOnly) return <Shell title="Agregar categoría" wizard back={leave}>
     <Banner tone="error" title="El evento ya no está en borrador">Volvé al evento para ver su estado.</Banner>
   </Shell>
@@ -234,40 +240,6 @@ function useBack(handler: () => void) {
     const listener = BackHandler.addEventListener('hardwareBackPress', () => { ref.current(); return true })
     return () => listener.remove()
   }, [])
-}
-
-function DivisionView({ clubId, event, division, inactive, divisions, leave }: {
-  clubId: string; event: ClubEventDetail; division: Division; inactive: boolean; divisions: ReturnType<typeof useDivisions>; leave: () => void
-}) {
-  const selection = toSelection([divisionWrite(division)])
-  const admin = useAdmin(clubId)
-  const readOnlyEntries = inactive || ['CANCELLED', 'FINISHED', 'IN_PROGRESS'].includes(event.status) || division.status === 'CANCELLED'
-  const showRegistration = readOnlyEntries || event.status === 'INSCRIPTION_OPEN' || event.status === 'INSCRIPTION_CLOSED'
-  const scope = { clubId, eventId: event.id, divisionId: division.id }
-  const entries = useDivisionEntries(scope, showRegistration)
-  const detail = useEventDetail(clubId, event.id)
-  const refresh = useManualRefresh(() => Promise.all([
-    detail.refetch({ cancelRefetch: false }),
-    divisions.refetch({ cancelRefetch: false }),
-    entries.refetch({ cancelRefetch: false }),
-  ]))
-  useBack(leave)
-  return <Shell title="Consultar categoría" wizard back={leave} refresh={showRegistration ? refresh : undefined}
-    footer={<Button style={s.button} onPress={leave}>Volver al evento</Button>}>
-    {(detail.isRefetchError || divisions.isRefetchError) && <Banner tone="error" title="No pudimos actualizar el estado de la inscripción">
-      <Button variant="secondary" style={s.soft} onPress={refresh.onRefresh}>Reintentar</Button>
-    </Banner>}
-    <Text className="font-sans" style={d.hint}>{division.status === 'CANCELLED' ? 'Categoría cancelada' : statusLabels[event.status]}</Text>
-    <Text accessibilityRole="header" className="font-inter-700" style={{ fontSize: 20, lineHeight: 28, color: '#120f18' }}>{savedTitle(division)}</Text>
-    <Text className="font-inter-500" style={d.muted}>{selectionSummary(selection, savedCatalog(division))}</Text>
-    {showRegistration && <DivisionRegistration key={clubId + '/' + event.id + '/' + division.id}
-      scope={scope}
-      divisionTitle={savedTitle(division)}
-      maxPairs={division.maxPairs} substitutesAllowed={division.substitutesAllowed}
-      entries={entries}
-      readOnly={readOnlyEntries} open={event.status === 'INSCRIPTION_OPEN' && division.status === 'INSCRIPTION_OPEN'} admin={admin} />}
-    <QuotaFields selection={selection} set={() => undefined} touched={false} fixed />
-  </Shell>
 }
 
 function DivisionEditor({ clubId, event, division, leave, activeCount }: {
@@ -338,7 +310,7 @@ function DivisionEditor({ clubId, event, division, leave, activeCount }: {
       <Text accessibilityRole="header" className="font-inter-700" style={{ fontSize: 20, lineHeight: 28, color: '#120f18' }}>{title}</Text>
       {!catalog.isSuccess && <CatalogState pending={catalog.isPending} error={catalog.isError} retry={() => void catalog.refetch()} genderType={selection.genderType} />}
       {catalog.isSuccess && <>
-        <Text className="font-inter-500" style={d.muted}>{editing ? 'Actualizá la configuración de esta división.' : 'Definí quiénes pueden competir.'}</Text>
+        <Text className="font-inter-500" style={d.muted}>{editing ? 'Actualizá la configuración de esta categoría.' : 'Definí quiénes pueden competir.'}</Text>
         <CriterionFields selection={selection} set={set} catalog={categories} single={editing}
           canAdd={next => remaining === null || next <= remaining} onOverflow={() => setOverflow(true)} />
         {(overflow || batchTooLarge) && remaining !== null && <LimitBanner admin={admin} reason={reason(remaining)} />}
@@ -350,11 +322,11 @@ function DivisionEditor({ clubId, event, division, leave, activeCount }: {
     footer={<View style={{ gap: 8 }}>
       <Button variant="secondary" style={s.soft} disabled={busy} onPress={leave}>Volver sin guardar</Button>
       <Button style={s.button} className={busy ? 'disabled:opacity-100' : undefined} disabled={invalid} loading={busy}
-        loadingLabel="Guardando división" onPress={() => void save()}>{editing ? 'Guardar cambios' : 'Guardar división'}</Button>
+        loadingLabel="Guardando categoría" onPress={() => void save()}>{editing ? 'Guardar cambios' : 'Guardar categoría'}</Button>
     </View>}>
     <Text className="font-sans" style={d.hint}>Evento en borrador</Text>
     <Text accessibilityRole="header" className="font-inter-700" style={{ fontSize: 20, lineHeight: 28, color: '#120f18' }}>
-      {editing ? divisionTitle(toWrites(selection)[0], catalogNames(categories)) : 'Cupo de la división'}</Text>
+      {editing ? divisionTitle(toWrites(selection)[0], catalogNames(categories)) : 'Cupo de la categoría'}</Text>
     <Text className="font-inter-500" style={d.muted}>{selectionSummary(selection, categories)}</Text>
     {failed && <Banner tone="error" title="No pudimos guardar">{failed}</Banner>}
     {rejected !== null && <LimitBanner admin={admin} reason={reason(rejected)} />}

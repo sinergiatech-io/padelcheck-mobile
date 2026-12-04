@@ -36,10 +36,10 @@ export function CategoryQualifierTab({ query, published, detailError, onRetry, g
   const denied = matchAccessDenied(error)
   const zones = published && !denied ? query.data ?? [] : []
   const loading = published && query.isPending && !error
-  const message = accessError(error) ?? (denied ? 'La clasificatoria no está disponible.'
-    : error ? 'No pudimos actualizar la clasificatoria.'
-    : loading ? 'Cargando clasificatoria…'
-    : 'La clasificatoria todavía no está disponible.')
+  const message = accessError(error) ?? (denied ? 'No podés consultar las zonas.'
+    : error ? 'No pudimos actualizar las zonas.'
+    : loading ? 'Cargando zonas…'
+    : 'Las zonas todavía no están disponibles.')
 
   return (
     <View className="gap-2">

@@ -8,12 +8,12 @@ import { detailKey, listKey } from './use-club-events'
 import { divisionsKey, useDivisions } from './use-divisions'
 import { useDivisionFixture, fixtureKey } from './use-tournament-generation'
 
-export function useClubFixture(clubId: string, event: ClubEventDetail, divisionId: string) {
+export function useClubFixture(clubId: string, event: ClubEventDetail, divisionId: string, enabled: boolean) {
   const cache = useQueryClient()
   const divisions = useDivisions(clubId, event.id)
-  const fixture = useDivisionFixture(clubId, event.id, divisionId)
-  const denied = fixtureReadDenied(fixture.error) || fixtureReadDenied(divisions.error)
-  const matches = denied ? [] : fixture.data ?? []
+  const fixture = useDivisionFixture(clubId, event.id, divisionId, enabled)
+  const denied = (enabled && fixtureReadDenied(fixture.error)) || fixtureReadDenied(divisions.error)
+  const matches = !enabled || denied ? [] : fixture.data ?? []
   const zones = zonesFor(matches)
   const zoneIds = zones.map(zone => zone.id)
   const standingsKey = ['club-zone-standings', clubId, event.id, divisionId]
@@ -34,7 +34,7 @@ export function useClubFixture(clubId: string, event: ClubEventDetail, divisionI
   async function refresh() {
     if (saving.current || operation) return
     await Promise.all([
-      fixture.refetch({ cancelRefetch: false }),
+      ...(enabled ? [fixture.refetch({ cancelRefetch: false })] : []),
       divisions.refetch({ cancelRefetch: false }),
       ...(zoneIds.length ? [standings.refetch({ cancelRefetch: false })] : []),
     ])

@@ -26,6 +26,10 @@ const icons: Record<HubAction, number> = {
   cancel: require('@/assets/club-events/hub-action-cancel.svg'),
 }
 
+const windowErrors = new Set([
+  'EVENT_REGISTRATION_WINDOW_MISSING', 'EVENT_REGISTRATION_WINDOW_NOT_STARTED', 'EVENT_REGISTRATION_WINDOW_EXPIRED',
+])
+
 type Props = {
   event: ClubEventDetail
   actions: ReturnType<typeof useRegistrationActions>
@@ -67,7 +71,9 @@ export function EventHubActions({ event, actions, categoryCount, inactive, open,
         return
       }
       setOperation(action)
-      if (await actions.apply(action)) { close(); setOperation(null) }
+      if (await actions.apply(action, code => {
+        if (action === 'open' && code && windowErrors.has(code)) setDialog('window')
+      })) { close(); setOperation(null) }
       return
     }
     if (action === 'window' || action === 'close' || action === 'unpublish') {
@@ -104,7 +110,10 @@ export function EventHubActions({ event, actions, categoryCount, inactive, open,
             <Text accessibilityRole="header" className="font-inter-600" style={s.sectionTitle}>Acciones del evento</Text>
             <ScrollView bounces={false}>
               {actionsByStatus[event.status].map(action => {
-                const [label, description] = hubActions[action]
+                const [actionLabel, description] = hubActions[action]
+                const label = action === 'window' && event.status !== 'INSCRIPTION_OPEN'
+                  ? (event.registrationOpenAt && event.registrationCloseAt ? 'Editar ventana' : 'Configurar ventana')
+                  : actionLabel
                 const blocked = actionBlock(action, categoryCount, inactive)
                 const busy = actions.busy && operation === action
                 const deadline = registrationDeadline(event.registrationCloseAt)

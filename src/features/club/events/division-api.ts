@@ -6,7 +6,7 @@ const events = (clubId: string) => '/clubs/' + encodeURIComponent(clubId) + '/ev
 const divisions = (clubId: string, eventId: string) => events(clubId) + '/' + encodeURIComponent(eventId) + '/divisions'
 const timeoutMs = 15000
 
-/** Wizard steps 1–3 as sent with the confirmation (the registration window is set by the service). */
+/** Wizard steps 1–3 as sent with the confirmation. */
 export type EventDraftWrite = EventWrite
 
 export type EventDraftResponse = { event: ClubEventDetail; divisions: Division[]; replayed: boolean }

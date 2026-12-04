@@ -4,36 +4,38 @@ import Svg, { Path, SvgUri } from 'react-native-svg'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useRefreshControl } from '@/hooks/use-refresh-control'
-import { Copy, Retry, ROOT, Shell, push, replace } from './EventShell'
+import { useAuth } from '@/context/AuthContext'
+import { CATEGORY_TAB_LABELS } from '@/features/events/category-routes'
+import { CategoryTabBar } from '@/features/events/components/CategoryTabs'
+import type { CategoryTab } from '@/features/events/types'
+import { Copy, Retry, ROOT, Shell, replace } from './EventShell'
 import type { ClubEventDetail } from './event-model'
 import { savedTitle } from './division-model'
 import {
   actionLabel, actionsFor, bracketLayout, fixtureReadDenied, pairLabel, pairNames, roundsFor, scheduleLabel,
-  standingsColumns, standingValues, zoneHasStarted, type FixtureMatch, type FixtureTab, type MatchOperation,
+  standingsColumns, standingValues, zoneHasStarted, type FixtureMatch, type MatchOperation,
 } from './match-fixture'
 import { MatchDialog } from './MatchDialog'
 import { PairSwapDialog } from './PairSwapDialog'
 import { useClubFixture } from './use-club-fixture'
+import { useEventDetail } from './use-club-events'
+import { useDivisionEntries } from './club-pair-registration'
+import { DivisionRegistration } from './DivisionRegistration'
 
 const assets = {
   ball: require('@/assets/club-events/fixture-ball.svg'),
   ballBlack: require('@/assets/club-events/fixture-ball-black.svg'),
-  bracket: require('@/assets/club-events/fixture-bracket.svg'),
-  bracketOn: require('@/assets/club-events/fixture-bracket-on.svg'),
   calendar: require('@/assets/club-events/fixture-calendar.svg'),
   chevron: require('@/assets/club-events/fixture-chevron.svg'),
   clock: require('@/assets/club-events/fixture-clock.svg'),
-  court: require('@/assets/club-events/fixture-court.svg'),
-  courtOff: require('@/assets/club-events/fixture-court-off.svg'),
   pin: require('@/assets/club-events/fixture-pin.svg'),
-  players: require('@/assets/club-events/fixture-players.svg'),
-  table: require('@/assets/club-events/fixture-table.svg'),
-  tableOn: require('@/assets/club-events/fixture-table-on.svg'),
   trophy: require('@/assets/club-events/fixture-trophy.svg'),
 }
-const tabs = [
-  ['Partidos', 'courtOff', 'court'], ['Inscripciones', 'players', 'players'], ['Clasificatoria', 'table', 'tableOn'], ['Cuadros', 'bracket', 'bracketOn'],
-] as const
+const unavailable = {
+  partidos: 'Los partidos todavía no se publicaron.',
+  clasificatoria: 'Las zonas todavía no están disponibles.',
+  cuadros: 'Los cruces todavía no están disponibles.',
+}
 
 function FixtureIcon({ name }: { name: keyof typeof assets }) {
   return <SvgUri uri={Image.resolveAssetSource(assets[name])?.uri ?? null} />
@@ -47,24 +49,40 @@ type MatchCardProps = {
 export function DivisionFixture({ clubId, event, divisionId, initiallyUnscheduled, inactive }: {
   clubId: string; event: ClubEventDetail; divisionId: string; initiallyUnscheduled: boolean; inactive: boolean
 }) {
-  const data = useClubFixture(clubId, event, divisionId)
-  const refresh = useRefreshControl(data.refresh)
+  const { user } = useAuth()
+  const admin = user?.accessContexts?.some(context => context.activity === 'CLUB' && context.clubId === clubId && context.role === 'CLUB_ADMIN') ?? false
+  const [tab, setTab] = useState<CategoryTab>(initiallyUnscheduled ? 'partidos' : 'inscripciones')
+  const registrations = tab === 'inscripciones'
+  const generated = event.status === 'IN_PROGRESS' || event.status === 'FINISHED'
+  const data = useClubFixture(clubId, event, divisionId, generated && !registrations)
+  const detail = useEventDetail(clubId, event.id)
   const base = ROOT + '/' + event.id
-  const divisions = data.denied ? [] : (data.divisions.data ?? []).filter(item => item.status === 'IN_PROGRESS' || item.status === 'FINISHED')
+  const divisions = data.denied ? [] : (data.divisions.data ?? []).filter(item => item.status !== 'CANCELLED' || item.id === divisionId)
   const division = divisions.find(item => item.id === divisionId)
-  const [tab, setTab] = useState<FixtureTab>('Partidos')
+  const scope = { clubId, eventId: event.id, divisionId }
+  const entries = useDivisionEntries(scope, registrations && !!division)
+  const refresh = useRefreshControl(async () => {
+    await Promise.all([
+      detail.refetch({ cancelRefetch: false }),
+      data.refresh(),
+      ...(registrations && division ? [entries.refetch({ cancelRefetch: false })] : []),
+    ])
+  })
+  const canManageEntries = !inactive && !!division && !detail.isError && !data.divisions.isError
+  const registrationOpen = canManageEntries && event.status === 'INSCRIPTION_OPEN' && division?.status === 'INSCRIPTION_OPEN'
+  const registrationClosed = canManageEntries && event.status === 'INSCRIPTION_CLOSED' && division?.status === 'INSCRIPTION_CLOSED'
   const [onlyUnscheduled, setOnlyUnscheduled] = useState(initiallyUnscheduled)
   const [swapping, setSwapping] = useState(false)
   const [swapSaved, setSwapSaved] = useState(false)
   const unscheduled = data.matches.filter(match => match.status === 'UNSCHEDULED')
   const visible = onlyUnscheduled && (initiallyUnscheduled || unscheduled.length) ? unscheduled : data.matches
   const rounds = roundsFor(data.matches)
-  const layout = tab === 'Cuadros' ? bracketLayout(rounds) : null
+  const layout = tab === 'cuadros' ? bracketLayout(rounds) : null
   const roundsByNumber = new Map(rounds.map(round => [round.number, round.name]))
   const zonesById = new Map(data.zones.map(zone => [zone.id, zone.name]))
   const denied = data.denied || fixtureReadDenied(data.standings.error)
   const card = {
-    canWrite: !inactive && !!division && event.status !== 'CANCELLED',
+    canWrite: !inactive && !!division && division.status !== 'CANCELLED' && event.status !== 'CANCELLED',
     open: event.status === 'IN_PROGRESS' && division?.status === 'IN_PROGRESS',
     manual: event.schedulingMode === 'MANUAL',
     show: data.show,
@@ -78,32 +96,35 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
   else if (knockoutResolved) swapBlocked = 'El cuadro eliminatorio ya tiene parejas asignadas.'
   else if (availableZones.length < 2) swapBlocked = 'Se necesitan dos zonas sin partidos en curso, resultados ni walkovers.'
 
-  return <Shell title={event.name} back={() => replace(base)} fixture refresh={refresh}>
-    <View style={styles.heading}>
-      <Text accessibilityRole="header" className="font-inter-700" style={styles.title}>{division ? savedTitle(division) : 'Fixture'}</Text>
-      <Text className="font-inter-500" style={styles.muted}>{event.name}</Text>
-      {division && <Select value={divisionId} onValueChange={id => replace(base + '/divisions/' + id + '/matches')}>
-        <SelectTrigger accessibilityRole="button" accessibilityLabel={'Categoría: ' + savedTitle(division)}
-          style={styles.categorySelect} indicator={<FixtureIcon name="chevron" />}>
-          <View style={styles.inline}><FixtureIcon name="trophy" /><SelectValue label={savedTitle(division)} className="max-w-[168px] text-base text-[#687284]" /></View>
-        </SelectTrigger>
-        <SelectContent>{divisions.map(item => <SelectItem key={item.id} value={item.id}>{savedTitle(item)}</SelectItem>)}</SelectContent>
-      </Select>}
-    </View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroll}>
-      {tabs.map(([label, icon, activeIcon]) => <Pressable key={label} accessibilityRole={label === 'Inscripciones' ? 'link' : 'tab'}
-        accessibilityState={{ selected: tab === label }} style={[styles.tab, tab === label && styles.activeTab]}
-        onPress={() => label === 'Inscripciones' ? push(base + '/divisions/' + divisionId) : setTab(label)}>
-        <FixtureIcon name={tab === label ? activeIcon : icon} />
-        <Text className="font-inter-500" style={[styles.label, tab === label && styles.activeText]}>{label}</Text>
-      </Pressable>)}
-    </ScrollView>
-    {denied ? <Text accessibilityRole="alert" style={styles.label}>No tenés permiso para consultar el fixture.</Text> : <>
-      {data.fixture.isPending && <Copy muted>Cargando partidos…</Copy>}
-      {(data.fixture.isError || data.divisions.isError) &&
-        <Retry retry={refresh.onRefresh}>No pudimos actualizar el fixture.</Retry>}
-      {data.fixture.isSuccess && data.matches.length === 0 && <Copy muted>Todavía no hay partidos.</Copy>}
-      {tab === 'Partidos' && data.matches.length > 0 && <View style={styles.list}>
+  return <Shell title={event.name} back={() => replace(base)} refresh={refresh} categoryHeader={<View className="bg-surface">
+    {division && <View className="px-2 py-4"><Select value={divisionId} onValueChange={id => {
+      if (id !== divisionId) replace(base + '/divisions/' + id + (generated ? '/matches' : ''))
+    }}>
+      <SelectTrigger accessibilityRole="button" accessibilityLabel={'Categoría: ' + savedTitle(division)}
+        className="h-10 rounded-lg border-[#b6b5b7] px-4" indicator={<FixtureIcon name="chevron" />}>
+        <View style={[s.flex, styles.inline]}><FixtureIcon name="trophy" /><View style={s.flex}>
+          <SelectValue label={savedTitle(division)} className="text-sm text-dark-900" />
+        </View></View>
+      </SelectTrigger>
+      <SelectContent>{divisions.map(item => <SelectItem key={item.id} value={item.id}>{savedTitle(item)}</SelectItem>)}</SelectContent>
+    </Select></View>}
+    <CategoryTabBar activeTab={tab} onSelect={setTab} />
+  </View>}>
+    {data.divisions.isPending && <Copy muted>Cargando categoría…</Copy>}
+    {!denied && (data.divisions.isError || detail.isRefetchError) &&
+      <Retry retry={refresh.onRefresh}>No pudimos actualizar la categoría.</Retry>}
+    {data.divisions.isSuccess && !division && !denied && <Copy muted>No encontramos la categoría.</Copy>}
+    {denied ? <Text accessibilityRole="alert" style={styles.label}>No tenés permiso para consultar esta categoría.</Text>
+      : !division ? null
+      : tab === 'inscripciones' ? <DivisionRegistration scope={scope} divisionTitle={savedTitle(division)} maxPairs={division.maxPairs}
+        substitutesAllowed={division.substitutesAllowed} entries={entries} open={registrationOpen}
+        readOnly={!registrationOpen && !registrationClosed} admin={admin} />
+      : !generated ? <Copy muted>{unavailable[tab]}</Copy>
+      : <>
+      {data.fixture.isPending && <Copy muted>Cargando {CATEGORY_TAB_LABELS[tab].toLowerCase()}…</Copy>}
+      {data.fixture.isError && <Retry retry={refresh.onRefresh}>No pudimos actualizar {CATEGORY_TAB_LABELS[tab].toLowerCase()}.</Retry>}
+      {tab === 'partidos' && data.fixture.isSuccess && data.matches.length === 0 && <Copy muted>Todavía no hay partidos.</Copy>}
+      {tab === 'partidos' && data.matches.length > 0 && <View style={styles.list}>
         <Text accessibilityRole="header" className="font-inter-600" style={styles.subtitle}>Partidos</Text>
         {unscheduled.length > 0 && <View style={styles.filters}>
           {([false, true] as const).map(filter => <Button key={String(filter)} accessibilityState={{ selected: onlyUnscheduled === filter }}
@@ -120,10 +141,10 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
           <Button variant="secondary" onPress={() => replace(base)}>Volver al evento</Button>
         </View>}
       </View>}
-      {tab === 'Clasificatoria' && <>
-        {data.zones.length > 0 && data.standings.isPending && <Copy muted>Cargando clasificación…</Copy>}
-        {data.standings.isError && <Retry retry={refresh.onRefresh}>No pudimos actualizar la clasificación.</Retry>}
-        {data.fixture.isSuccess && data.matches.length > 0 && data.zones.length === 0 && <Copy muted>Todavía no hay zonas.</Copy>}
+      {tab === 'clasificatoria' && <>
+        {data.zones.length > 0 && data.standings.isPending && <Copy muted>Cargando zonas…</Copy>}
+        {data.standings.isError && <Retry retry={refresh.onRefresh}>No pudimos actualizar las zonas.</Retry>}
+        {data.fixture.isSuccess && data.zones.length === 0 && <Copy muted>{unavailable.clasificatoria}</Copy>}
         {division && data.fixture.isSuccess && data.zones.length > 0 && <View style={styles.swapAction}>
           <Button variant="secondary" style={styles.swapButton} disabled={!!swapBlocked || data.busy}
             accessibilityHint={swapBlocked ?? undefined}
@@ -148,9 +169,9 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
           {zone.matches.map(match => <MatchCard key={match.id} match={match} {...card} />)}
         </View>)}
       </>}
-      {tab === 'Cuadros' && <>
-        {data.fixture.isSuccess && data.matches.length > 0 && rounds.length === 0 && <Copy muted>Todavía no hay cruces eliminatorios.</Copy>}
-        {layout && layout.rounds.length > 0 && <ScrollView horizontal directionalLockEnabled nestedScrollEnabled accessibilityLabel="Rondas del cuadro"
+      {tab === 'cuadros' && <>
+        {data.fixture.isSuccess && rounds.length === 0 && <Copy muted>{unavailable.cuadros}</Copy>}
+        {layout && layout.rounds.length > 0 && <ScrollView horizontal directionalLockEnabled nestedScrollEnabled accessibilityLabel="Rondas de cruces"
           style={styles.bracketScroll} contentContainerStyle={styles.rounds}>
           {layout.rounds.map(round => <View key={round.number} style={styles.round}>
             <Text accessibilityRole="header" className="font-inter-600" style={styles.roundTitle}>{round.name}</Text>
@@ -231,12 +252,6 @@ function MatchCard({ match, phase, compact, open, canWrite, manual, show }: Matc
 }
 
 const styles = StyleSheet.create({
-  heading: { gap: 8, marginTop: 8, marginBottom: 12 },
-  title: { color: '#120f18', fontSize: 20, lineHeight: 28 },
-  categorySelect: { minHeight: 46, maxWidth: 262, marginTop: 8, borderColor: '#e0e0e0', borderRadius: 16, paddingHorizontal: 14 },
-  tabScroll: { flexGrow: 0, marginHorizontal: -16, borderBottomWidth: 1, borderColor: '#dedde0' },
-  tab: { minHeight: 56, paddingHorizontal: 8, gap: 8, alignItems: 'center', flexDirection: 'row', borderBottomWidth: 2, borderColor: 'transparent' },
-  activeTab: { borderColor: '#c9cf38', backgroundColor: '#f8f8e9' },
   activeText: { color: '#787d10' },
   label: { color: '#120f18', fontSize: 14, lineHeight: 20 },
   subtitle: { color: '#120f18', fontSize: 16, lineHeight: 24 },

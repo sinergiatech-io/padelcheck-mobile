@@ -224,7 +224,7 @@ function Tournament({ eventId, divisionId }: { eventId: string; divisionId?: str
         : !event ? <Message>Cargando torneo…</Message>
           : event.status === 'CANCELLED' ? <Message>Este torneo fue cancelado.</Message> : divisionId ? (division && event.status !== 'PUBLISHED' ?
             <Division eventId={eventId} division={division} competition={event.status === 'IN_PROGRESS' || event.status === 'FINISHED'} /> :
-            <Message>Esta división no está disponible.</Message>) : <>
+            <Message>Esta categoría no está disponible.</Message>) : <>
             <EventCard detail event={tournamentCard(event, event.entryFee)} />
             {event.venues.map(venue => <Text key={venue.id} className={caption}>{venueName(venue)}</Text>)}
             {event.playCalendarStatus === 'INCOMPLETE' && <Message>Horarios a confirmar</Message>}
@@ -232,7 +232,7 @@ function Tournament({ eventId, divisionId }: { eventId: string; divisionId?: str
             <Link href={{ pathname: '/clubs/[clubId]/public', params: { clubId: event.club.id } }} asChild>
               <Button variant="ghost">Ver perfil del club</Button>
             </Link>
-            <Text accessibilityRole="header" className={heading}>Divisiones</Text>
+            <Text accessibilityRole="header" className={heading}>Categorías</Text>
             {event.divisions.map(division => {
               const enrollment = `/events/${event.id}/categories/${division.id}/enroll` as const
               return <View key={division.id} className={panel + ' gap-3'}>

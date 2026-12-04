@@ -17,10 +17,10 @@ export function CategoryBracketsTab({ query, published, detailError, onRetry, gu
   const denied = matchAccessDenied(error) || isEventUnavailable(detailError)
   const { rounds, height } = computeBracketLayout(published && !denied ? query.data ?? [] : [])
   const loading = published && query.isPending && !error
-  const message = accessError(error) ?? (denied ? 'El cuadro no está disponible.'
-    : error ? 'No pudimos actualizar el cuadro.'
-    : loading ? 'Cargando cuadro…'
-    : 'El cuadro todavía no está disponible.')
+  const message = accessError(error) ?? (denied ? 'No podés consultar los cruces.'
+    : error ? 'No pudimos actualizar los cruces.'
+    : loading ? 'Cargando cruces…'
+    : 'Los cruces todavía no están disponibles.')
 
   return (
     <View className="gap-2">
@@ -35,7 +35,7 @@ export function CategoryBracketsTab({ query, published, detailError, onRetry, gu
         </View>
       )}
       {rounds.length > 0 && (
-        <ScrollView horizontal directionalLockEnabled nestedScrollEnabled accessibilityLabel="Rondas del cuadro eliminatorio" className="-mx-4 flex-grow-0">
+        <ScrollView horizontal directionalLockEnabled nestedScrollEnabled accessibilityLabel="Rondas de cruces" className="-mx-4 flex-grow-0">
           <View className="flex-row bg-surface">
             {rounds.map((round, index) => (
               <View key={round.number} className={index % 2 === 0 ? 'bg-[#f8f8e9]' : undefined} style={{ width: BRACKET_COLUMN_WIDTH }}>
