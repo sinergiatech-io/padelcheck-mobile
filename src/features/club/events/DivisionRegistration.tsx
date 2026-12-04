@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { Pencil, Trash2 } from 'lucide-react-native'
 import { divisionsKey } from './use-divisions'
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -8,7 +9,28 @@ import { PlayerPersonIcon } from '@/components/icons/PlayerPersonIcon'
 import { EventIcon, push, s } from './EventShell'
 import { Banner } from './division-ui'
 import { CreatePlayerForm } from './CreatePlayerForm'
-import { useChangeClubEntry, useCreateClubPair, usePairPlayerSearch, type useDivisionEntries, type Entry, type EntryChangeNotice, type EntryScope, type PairPlayer } from './club-pair-registration'
+import {
+  useChangeClubEntry, useCreateClubPair, usePairPlayerSearch, useSetEntryPlayerPayment,
+  type useDivisionEntries, type Entry, type EntryChangeNotice, type EntryScope, type PairPlayer,
+} from './club-pair-registration'
+
+function PlayerPaymentControl({ scope, entryId, playerId, name, paid }: {
+  scope: EntryScope; entryId: string; playerId: string; name: string; paid: boolean
+}) {
+  const payment = useSetEntryPlayerPayment(scope, entryId, playerId)
+  const status = paid ? 'Pago' : 'Impago'
+  return <View className="w-20 shrink-0">
+    <Pressable accessibilityRole="button" accessibilityLabel={status + ' de ' + name}
+      accessibilityHint={paid ? 'Desmarca el pago' : 'Marca el pago'}
+      accessibilityState={{ busy: payment.isPending, disabled: payment.isPending }}
+      disabled={payment.isPending} onPress={() => payment.mutate(!paid)}
+      className={'min-h-11 items-center justify-center rounded-xl px-2 py-2 active:opacity-80 disabled:opacity-60 ' +
+        (paid ? 'bg-[#eef0c1]' : 'bg-[#f4f3f5]')}>
+      <Text className={'text-center font-inter-600 text-xs ' + (paid ? 'text-[#414600]' : 'text-[#48474e]')}>{status}</Text>
+    </Pressable>
+    {payment.isError && <Text accessibilityRole="alert" className="pt-1 font-sans text-xs text-[#b32222]">No se guardó. Reintentá.</Text>}
+  </View>
+}
 
 export function DivisionRegistration({ scope, open, readOnly = false, admin, divisionTitle, maxPairs, substitutesAllowed, entries }: {
   scope: EntryScope; open: boolean; readOnly?: boolean; admin: boolean; divisionTitle: string; maxPairs: number; substitutesAllowed: boolean
@@ -23,6 +45,10 @@ export function DivisionRegistration({ scope, open, readOnly = false, admin, div
     .sort((a, b) => (a.waitlistPosition ?? 0) - (b.waitlistPosition ?? 0))
   const cancelled = readOnly ? entries.data?.filter(entry => entry.status === 'CANCELLED') ?? [] : []
   const full = !!entries.data && confirmed.length >= maxPairs
+  const canCountPayments = entries.data && confirmed.every(entry => entry.player1Payment && entry.player2Payment)
+  const paid = confirmed.reduce((total, entry) =>
+    total + Number(entry.player1Payment?.paid ?? false) + Number(entry.player2Payment?.paid ?? false), 0)
+  const unpaid = confirmed.length * 2 - paid
 
   function done(result: EntryChangeNotice) {
     setNotice(result)
@@ -31,20 +57,34 @@ export function DivisionRegistration({ scope, open, readOnly = false, admin, div
     void cache.invalidateQueries({ queryKey: divisionsKey(scope.clubId, scope.eventId) })
   }
 
-  function pairs(list: Entry[]) {
+  function pairs(list: NonNullable<typeof entries.data>) {
     return <View className="gap-2">
       {list.map((entry, index) => <View key={entry.id} className="gap-3 rounded-2xl border border-[#dedde0] bg-white p-4">
         <Text className="font-inter-600 text-[#787e13]">#{entry.waitlistPosition ?? index + 1}</Text>
-        <View className="flex-row gap-2">
-          {(entry.player1Name && entry.player2Name ? [entry.player1Name, entry.player2Name] : [entry.displayName]).map((name, slot) =>
-            <View key={slot} className="flex-1 flex-row items-center gap-2">
-              <View className="h-10 w-10 items-center justify-center rounded-full bg-[#f8f8e5]"><EventIcon name="pairPlayer" /></View>
-              <Text className="flex-1 font-inter-600 text-sm text-dark-900">{name}</Text>
-            </View>)}
+        <View>
+          {[
+            { id: entry.player1Id, name: entry.player1Name || 'Jugador 1', payment: entry.player1Payment },
+            { id: entry.player2Id, name: entry.player2Name || 'Jugador 2', payment: entry.player2Payment },
+          ].map((player, slot) => <View key={player.id || slot}
+            className={'min-h-11 flex-row items-center gap-3 ' + (slot === 0 ? 'pb-2' : 'border-t border-[#e7e7e8] pt-2')}>
+            <View className="flex-1 flex-row items-center gap-2.5">
+              <View className="h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f8f8e5]"><EventIcon name="pairPlayer" /></View>
+              <Text className="flex-1 font-inter-600 text-sm text-dark-900">{player.name}</Text>
+            </View>
+            {player.payment && (entry.status === 'CANCELLED'
+              ? <Text className="w-20 text-center font-inter-600 text-xs text-[#605e64]">{player.payment.paid ? 'Pago' : 'Impago'}</Text>
+              : <PlayerPaymentControl scope={scope} entryId={entry.id} playerId={player.id} name={player.name} paid={player.payment.paid} />)}
+          </View>)}
         </View>
-        {!readOnly && <View className="flex-row gap-2">
-          <Button variant="secondary" style={[s.danger, s.flex]} onPress={() => setChange({ entry, editing: false })}>Eliminar</Button>
-          <Button variant="secondary" style={[s.soft, s.flex]} onPress={() => setChange({ entry, editing: true })}>Editar</Button>
+        {!readOnly && <View className="flex-row gap-3">
+          <Button variant="ghost" accessibilityLabel="Eliminar" className="min-h-11 flex-1 rounded-xl bg-[#fcebec] px-2"
+            leftIcon={<Trash2 size={20} color="#b32222" />} onPress={() => setChange({ entry, editing: false })}>
+            <Text className="font-inter-500 text-sm text-[#b32222]">Eliminar</Text>
+          </Button>
+          <Button variant="ghost" accessibilityLabel="Editar" className="min-h-11 flex-1 rounded-xl bg-[#fcf4e6] px-2"
+            leftIcon={<Pencil size={20} color="#a56800" />} onPress={() => setChange({ entry, editing: true })}>
+            <Text className="font-inter-500 text-sm text-[#865400]">Editar</Text>
+          </Button>
         </View>}
       </View>)}
     </View>
@@ -65,6 +105,9 @@ export function DivisionRegistration({ scope, open, readOnly = false, admin, div
         setShowModal(true)
       }}>{full ? '+ Suplente' : 'Inscribir'}</Button>}
     </View>
+    {canCountPayments && <Text accessibilityLiveRegion="polite" className="font-inter-500 text-xs text-[#605e64]">
+      Jugadores confirmados · {paid} {paid === 1 ? 'pago' : 'pagos'} · {unpaid} {unpaid === 1 ? 'impago' : 'impagos'}
+    </Text>}
     {entries.isPending && <Text accessibilityLiveRegion="polite" className="font-sans">Cargando inscripciones…</Text>}
     {entries.isError && <Banner tone="error" title="No pudimos cargar las inscripciones">
       <Button variant="secondary" style={s.soft} onPress={() => void entries.refetch()}>Reintentar</Button>
