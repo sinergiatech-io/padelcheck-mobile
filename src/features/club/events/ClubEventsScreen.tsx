@@ -14,7 +14,8 @@ import { EventCard as TournamentCard } from '@/features/events/components/EventC
 import { canEditEvent, eventWrite, withUploadedFlyer, withoutFlyer } from './event-model'
 import { EventFlyerCover } from '@/features/events/components/EventFlyerCover'
 import { EventFlyerField } from './EventFlyerField'
-import { useRegistrationActions } from './registration-window'
+import { useRegistrationActions, useRegistrationWindow } from './registration-window'
+import { RegistrationWindowFields } from './EventRegistrationControls'
 import { EventHubActions } from './EventHubActions'
 import { actionsByStatus } from './event-hub-actions'
 import { Banner } from './division-ui'
@@ -123,7 +124,9 @@ function EventScreen({ clubId, eventId, parts, inactive }: { clubId: string; eve
   if (event && fixture) return <DivisionFixture key={parts.join('/')} clubId={clubId} event={event}
     divisionId={parts[1]} initiallyUnscheduled={parts[3] === 'unscheduled'} inactive={inactive} />
   const division = divisionRoute(parts)
-  if (event && division) return <DivisionScreen clubId={clubId} event={event} divisionId={division.divisionId} mode={division.mode} inactive={inactive} />
+  if (event && division?.mode === 'view') return <DivisionFixture clubId={clubId} event={event}
+    divisionId={division.divisionId} initiallyUnscheduled={false} inactive={inactive} />
+  if (event && division) return <DivisionScreen clubId={clubId} event={event} divisionId={division.divisionId} inactive={inactive} />
   const loadError = query.isError && <View style={s.hubGap}>
     <Notice error><Text className="font-inter-600">No pudimos cargar el evento</Text>{'\n'}Volvé a intentar para ver su información.</Notice>
     <Button style={s.button} onPress={() => void query.refetch()}>Reintentar</Button>
@@ -247,6 +250,7 @@ function Choice({ label, checked, onPress, radio = false, subtitle }: {
 function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) {
   const cache = useQueryClient()
   const { step, setStep, draft, setDraft, calendar, preview, infrastructure } = useEventWizard(clubId, event)
+  const registration = useRegistrationWindow(event, true)
   const [showVenues, setShowVenues] = useState(false)
   const [invalid, setInvalid] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -277,7 +281,7 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
 
   async function next() {
     if (pending.current || flyerUploading) return
-    if (step === 1 && !validEventDates(draft)) {
+    if (step === 1 && (!validEventDates(draft) || registration.draftError)) {
       setInvalid(true)
       return
     }
@@ -294,7 +298,7 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
     setBusy(true)
     setError(false)
     try {
-      const saved = await clubEvents.update(clubId, event.id, eventWrite(draft))
+      const saved = await clubEvents.update(clubId, event.id, { ...eventWrite(draft), ...registration.draftWindow })
       await cache.cancelQueries({ queryKey: detailKey(clubId, event.id) })
       cache.setQueryData(detailKey(clubId, event.id), saved)
       void cache.invalidateQueries({ queryKey: listKey(clubId) })
@@ -308,7 +312,8 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
     }
   }
 
-  if (step === 4 && !event) return <DivisionWizard clubId={clubId} draft={draft} back={back} plan={plan} setPlan={setPlan} />
+  if (step === 4 && !event) return <DivisionWizard clubId={clubId} draft={draft} registration={registration.draftWindow}
+    back={back} plan={plan} setPlan={setPlan} />
   const disabled = step === 1 && flyerUploading || step === 2 && !draft.playCalendarPreset || step === 3 &&
     (!infrastructure.data || !validInfrastructure(draft, infrastructure.data))
   return <Shell title={event ? 'Editar evento' : 'Crear evento'} wizard back={back}
@@ -320,6 +325,11 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
       <Field label="Fecha de inicio"><Input style={s.field} accessibilityLabel="Fecha de inicio, año mes día" placeholder="AAAA-MM-DD" maxLength={10} value={draft.startDate} onChangeText={startDate => set({ startDate })} /></Field>
       <Field label="Fecha de finalización"><Input style={s.field} accessibilityLabel="Fecha de finalización, año mes día" placeholder="AAAA-MM-DD" maxLength={10} value={draft.endDate} onChangeText={endDate => set({ endDate })} /></Field>
       {invalid && !validEventDates(draft) && <Notice error>Completá el nombre y las fechas. La fecha de finalización debe ser igual o posterior al inicio.</Notice>}
+      <View style={s.gap}>
+        <Copy strong>Ventana de inscripción (opcional)</Copy>
+        <RegistrationWindowFields form={registration} />
+        {invalid && registration.draftError && <Notice error>{registration.draftError}</Notice>}
+      </View>
       <EventFlyerField clubId={clubId} flyerUrl={draft.flyerUrl} flyerPositionY={draft.flyerPositionY} onUploadingChange={setFlyerUploading}
         onUploaded={(media, position) => setDraft(current => withUploadedFlyer(current, media, position))}
         onRemove={() => setDraft(current => withoutFlyer(current, event))} />

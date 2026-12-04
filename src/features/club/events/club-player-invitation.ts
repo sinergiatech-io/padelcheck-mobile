@@ -17,8 +17,8 @@ export function ineligibilityDetail(reason: string | null) {
   switch (reason) {
     case 'PLAYER_ALREADY_SELECTED': return 'El jugador ya ocupa el otro puesto de la pareja.'
     case 'PLAYER_ALREADY_REGISTERED': return 'El jugador ya tiene una inscripción activa en el torneo.'
-    case 'GENDER_MISMATCH': return 'El jugador no cumple con la rama de esta división.'
-    default: return 'El jugador no cumple con las reglas de categoría de esta división.'
+    case 'GENDER_MISMATCH': return 'El jugador no cumple con la rama de esta categoría.'
+    default: return 'El jugador no cumple con las reglas de categoría de esta categoría.'
   }
 }
 
@@ -64,7 +64,7 @@ export function useClubPlayerInvitation(scope: EntryScope, teammateId: string | 
       else setError('No pudimos verificar el alta. Intentá nuevamente.')
     } catch (failure) {
       setError(failure instanceof ApiError && failure.status === 409
-        ? 'La inscripción ya no está abierta en esta división.'
+        ? 'La inscripción ya no está abierta en esta categoría.'
         : 'No pudimos crear el jugador. Intentá nuevamente.')
     } finally {
       pending.current = false

@@ -5,8 +5,8 @@ export const CATEGORY_TABS: CategoryTab[] = ['partidos', 'inscripciones', 'clasi
 export const CATEGORY_TAB_LABELS: Record<CategoryTab, string> = {
   partidos: 'Partidos',
   inscripciones: 'Inscripciones',
-  clasificatoria: 'Clasificatoria',
-  cuadros: 'Cuadros',
+  clasificatoria: 'Zonas',
+  cuadros: 'Cruces',
 }
 
 export function isCategoryTab(value: string): value is CategoryTab {

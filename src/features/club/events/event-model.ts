@@ -90,7 +90,7 @@ export function eventDraft(event?: ClubEventDetail): EventDraft {
 }
 
 /** Event fields as the API takes them (create and edit). The flyer travels only when it changed. */
-export type EventWrite = Omit<EventDraft, 'flyerUrl' | 'flyerPositionY' | 'flyerMediaKey' | 'clearFlyer'> & {
+export type EventWrite = Omit<EventDraft, 'flyerUrl' | 'flyerPositionY' | 'flyerMediaKey' | 'clearFlyer'> & Partial<RegistrationWindow> & {
   flyerMediaKey?: string; flyerPositionY?: number; clearFlyer?: true
 }
 

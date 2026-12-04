@@ -19,8 +19,8 @@ export const hubActions = {
 export type HubAction = keyof typeof hubActions
 
 export const actionsByStatus: Record<EventStatus, readonly HubAction[]> = {
-  DRAFT: ['open', 'publish', 'edit', 'cancel'],
-  PUBLISHED: ['open', 'edit', 'unpublish', 'copy', 'public'],
+  DRAFT: ['open', 'publish', 'edit', 'window', 'cancel'],
+  PUBLISHED: ['open', 'edit', 'window', 'unpublish', 'copy', 'public'],
   INSCRIPTION_OPEN: ['close', 'window', 'copy', 'public', 'cancel'],
   INSCRIPTION_CLOSED: ['generate', 'manage', 'copy', 'public'],
   IN_PROGRESS: ['copy', 'public'],
@@ -40,7 +40,7 @@ export function actionBlock(action: HubAction, categoryCount: number | undefined
 export const categoryHint: Record<EventStatus, string> = {
   DRAFT: 'Configurá las categorías antes de abrir la inscripción.',
   PUBLISHED: 'El evento ya se ve en la página pública; la inscripción todavía no está abierta.',
-  INSCRIPTION_OPEN: 'Entrá a una categoría y abrí la pestaña Inscripciones.',
+  INSCRIPTION_OPEN: 'Entrá a una categoría para gestionar sus inscripciones.',
   INSCRIPTION_CLOSED: 'Inscripción cerrada. Revisá las parejas de cada categoría antes de generar zonas y cruces.',
   IN_PROGRESS: 'Entrá a una categoría para ver su fixture.',
   FINISHED: 'Entrá a una categoría para consultar su historial en las pestañas.',

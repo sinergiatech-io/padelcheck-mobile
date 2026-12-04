@@ -300,7 +300,6 @@ function more(count: number) {
 
 /**
  * KAN-149 #2/#3 reason. `remaining` is shown when a Simple batch does not fit, or after a 403.
- * The hub uses «categoría» (KAN-254); the wizard keeps «división» (KAN-77).
  */
 export function limitReason(limit: number, planCode: string, place: 'wizard' | 'hub', remaining?: number) {
   const tail = remaining !== undefined && remaining > 0 ? ' Podés agregar ' + more(remaining) + '.' : null
@@ -312,8 +311,8 @@ export function limitReason(limit: number, planCode: string, place: 'wizard' | '
     }
   }
   return {
-    title: 'Límite de divisiones',
-    detail: planCode + ' permite ' + limit + ' divisiones por torneo.' + (tail ?? ' Podés continuar con las divisiones que ya agregaste.'),
+    title: 'Límite de categorías',
+    detail: planCode + ' permite ' + limit + ' categorías por torneo.' + (tail ?? ' Podés continuar con las categorías que ya agregaste.'),
   }
 }
 
@@ -352,7 +351,7 @@ export type DivisionPlan = {
   selection: Selection
   /** Divisions replaced when the current selection is committed (edit from the review, or back). */
   editing: string[] | null
-  /** Entered from step 6 («Agregar división» / «Editar»): back returns to the review. */
+  /** Entered from step 6 («Agregar categoría» / «Editar»): back returns to the review. */
   fromReview: boolean
   /** Last committed batch, reopened when coming back from the review or from step 3. */
   lastBatch: string[]

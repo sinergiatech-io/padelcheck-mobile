@@ -66,9 +66,9 @@ test('plan limit: remaining quota, the 403 code distinguished from other 403s, a
  assert.equal(m.planLimitRemaining(planError),1)
  assert.equal(m.planLimitRemaining({status:403,details:{status:403,code:'AUTH_FORBIDDEN'}}),null)
  assert.equal(m.planLimitRemaining({status:409,details:{code:'PLAN_DIVISION_LIMIT_EXCEEDED'}}),null)
- assert.deepEqual(m.limitReason(2,'FREE','wizard'),{title:'Límite de divisiones',detail:'FREE permite 2 divisiones por torneo. Podés continuar con las divisiones que ya agregaste.'})
- assert.equal(m.limitReason(2,'FREE','wizard',1).detail,'FREE permite 2 divisiones por torneo. Podés agregar 1 categoría más.')
- assert.equal(m.limitReason(5,'PRO','wizard',3).detail,'PRO permite 5 divisiones por torneo. Podés agregar 3 categorías más.')
+ assert.deepEqual(m.limitReason(2,'FREE','wizard'),{title:'Límite de categorías',detail:'FREE permite 2 categorías por torneo. Podés continuar con las categorías que ya agregaste.'})
+ assert.equal(m.limitReason(2,'FREE','wizard',1).detail,'FREE permite 2 categorías por torneo. Podés agregar 1 categoría más.')
+ assert.equal(m.limitReason(5,'PRO','wizard',3).detail,'PRO permite 5 categorías por torneo. Podés agregar 3 categorías más.')
  assert.deepEqual(m.limitReason(2,'FREE','hub'),{title:'Límite de categorías',detail:'Alcanzaste las 2 categorías permitidas por tu plan en este torneo.'})
 })
 test('the wizard intent keeps one Idempotency-Key per payload, also across reloads, and changes it after edits',()=>{

@@ -110,7 +110,7 @@ export function enrollmentError(error: unknown, action: 'create' | 'edit' | 'can
   if (error instanceof ApiError) {
     switch (error.code) {
       case 'GENDER_MISMATCH':
-        return { title: 'La pareja no cumple la composición', detail: 'Elegí un compañero que cumpla la composición de la división.' }
+        return { title: 'La pareja no cumple la composición', detail: 'Elegí un compañero que cumpla la composición de la categoría.' }
       case 'CATEGORY_JUMP_EXCEEDED':
       case 'CATEGORY_BELOW_EFFECTIVE':
       case 'CATEGORY_SUM_MISMATCH':
@@ -118,7 +118,7 @@ export function enrollmentError(error: unknown, action: 'create' | 'edit' | 'can
       case 'PLAYER_CATEGORY_MISSING':
         return { title: 'No podés inscribirte en esta categoría', detail: error.message }
       case 'DIVISION_FULL_NO_SUBSTITUTES':
-        return { title: 'Cupo completo', detail: 'Esta división no admite suplentes.' }
+        return { title: 'Cupo completo', detail: 'Esta categoría no admite suplentes.' }
       case 'PLAN_ENTRY_LIMIT_EXCEEDED':
         return {
           title: 'No pudimos confirmar tu inscripción',

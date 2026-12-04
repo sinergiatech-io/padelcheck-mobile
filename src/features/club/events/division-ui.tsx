@@ -125,7 +125,7 @@ export function CriterionFields({ selection, set, catalog, single = false, onOve
   const options = gridOrder(catalog)
   return <>
     <Segmented legend="Composición" value={selection.genderType} options={genders} onChange={genderType => set({ ...selection, genderType })} />
-    <Segmented legend="Tipo de división" value={selection.type} options={types} onChange={type => set({ ...selection, type })} />
+    <Segmented legend="Tipo de categoría" value={selection.type} options={types} onChange={type => set({ ...selection, type })} />
     {selection.type === 'SIMPLE' && <View style={d.gap16}>
       <Legend>Categorías</Legend>
       {[0, 3, 6].map(start => <View key={start} style={d.track}>
@@ -141,10 +141,10 @@ export function CriterionFields({ selection, set, catalog, single = false, onOve
         Cualquier categoría. Se mantiene la composición {genderLabels[selection.genderType]}.
       </Banner>}
       <Text className="font-sans" style={d.hint}>{single
-        ? 'Elegí una categoría para esta división. Rige la política de categorías del club.'
+        ? 'Elegí la categoría del catálogo. Rige la política de categorías del club.'
         : selection.categoryIds.length === 0
           ? 'Seleccioná al menos una categoría para continuar.'
-          : 'Cada categoría elegida crea una división independiente. Rige la política de categorías del club.'}</Text>
+          : 'Se crea una categoría del evento por cada opción seleccionada. Rige la política de categorías del club.'}</Text>
     </View>}
     {selection.type === 'SUMA' && <>
       <Field label="Suma de categorías" error={sumIssue === 'unformable' ? 'Esta suma no se puede formar con dos categorías del catálogo.' : sumIssue && range ? 'Ingresá un entero entre ' + range.min + ' y ' + range.max + '.' : false}>
@@ -165,26 +165,25 @@ export function CriterionFields({ selection, set, catalog, single = false, onOve
   </>
 }
 
-/** Step 5 body: quota and the explicit substitutes choice. `fixed` = read-only after opening (3094:33750). */
-export function QuotaFields({ selection, set, touched, fixed = false, busy = false }: {
-  selection: Selection; set: (selection: Selection) => void; touched: boolean; fixed?: boolean; busy?: boolean
+/** Step 5 body for editing quota and the explicit substitutes choice. */
+export function QuotaFields({ selection, set, touched, busy = false }: {
+  selection: Selection; set: (selection: Selection) => void; touched: boolean; busy?: boolean
 }) {
   const invalid = touched && !validMaxPairs(selection.maxPairsText)
   const choice = selection.substitutesAllowed
-  const locked = fixed || busy
   return <>
     <Field label="Máximo de parejas" error={invalid && 'Ingresá un entero mayor o igual a 1.'}>
-      <Input accessibilityLabel="Máximo de parejas" keyboardType="number-pad" editable={!locked} style={[shell.field, invalid && d.invalid, locked && d.locked]}
+      <Input accessibilityLabel="Máximo de parejas" keyboardType="number-pad" editable={!busy} style={[shell.field, invalid && d.invalid, busy && d.locked]}
         value={selection.maxPairsText} onChangeText={maxPairsText => set({ ...selection, maxPairsText })} />
     </Field>
-    <View style={d.gap8} accessibilityRole="radiogroup" accessibilityLabel="¿Esta división admite suplentes?">
-      <Legend>¿Esta división admite suplentes?</Legend>
+    <View style={d.gap8} accessibilityRole="radiogroup" accessibilityLabel="¿Esta categoría admite suplentes?">
+      <Legend>¿Esta categoría admite suplentes?</Legend>
       {([[true, 'Sí, admitir lista de espera'], [false, 'No, cerrar al completar cupo']] as const).map(([value, label]) =>
-        <Pressable key={label} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: choice === value, disabled: locked }}
-          disabled={locked} onPress={() => set({ ...selection, substitutesAllowed: value })}
+        <Pressable key={label} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: choice === value, disabled: busy }}
+          disabled={busy} onPress={() => set({ ...selection, substitutesAllowed: value })}
           style={[d.substitute, choice === value && d.segmentSoft]}>
-          <View style={[shell.circle, choice === value && (locked ? d.lockedCircle : shell.activeCircle)]}>
-            {choice === value && <View style={[shell.dot, locked && { backgroundColor: '#c4c3c7' }]} />}
+          <View style={[shell.circle, choice === value && (busy ? d.lockedCircle : shell.activeCircle)]}>
+            {choice === value && <View style={[shell.dot, busy && { backgroundColor: '#c4c3c7' }]} />}
           </View>
           <Text className="font-inter-500" style={d.label}>{label}</Text>
         </Pressable>)}
@@ -234,17 +233,6 @@ export function DivisionCard({ title, maxPairs, type, substitutes, muted = false
   </View>
 }
 
-export function CardActions({ children }: { children: ReactNode }) {
-  return <View style={d.row}>{children}</View>
-}
-
-export function CardAction({ label, onPress, disabled, aria }: { label: string; onPress: () => void; disabled?: boolean; aria?: string }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={aria ?? label} accessibilityState={{ disabled: Boolean(disabled) }}
-    disabled={disabled} onPress={onPress} style={d.cardAction}>
-    <Text className="font-inter-600" style={[d.label, disabled && { color: '#929195' }]}>{label}</Text>
-  </Pressable>
-}
-
 export const d = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center' },
@@ -275,5 +263,4 @@ export const d = StyleSheet.create({
   cardRow: { flexDirection: 'row', justifyContent: 'space-between' },
   cardDivider: { borderBottomWidth: 1, borderBottomColor: '#e7e7e8', paddingBottom: 8 },
   cardText: { fontSize: 14, lineHeight: 20, color: '#4a4850' },
-  cardAction: { flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' },
 })

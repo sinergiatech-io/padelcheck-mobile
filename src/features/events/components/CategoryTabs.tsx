@@ -14,6 +14,10 @@ type CategoryTabsProps = {
 
 export function CategoryTabs({ eventId, categoryId, activeTab }: CategoryTabsProps) {
   const router = useRouter()
+  return <CategoryTabBar activeTab={activeTab} onSelect={tab => router.replace(eventCategoryTabPath(eventId, categoryId, tab))} />
+}
+
+export function CategoryTabBar({ activeTab, onSelect }: { activeTab: CategoryTab; onSelect: (tab: CategoryTab) => void }) {
   const tabs = useRef<ComponentRef<typeof ScrollView>>(null)
   const revealBracketTab = useCallback(() => {
     if (activeTab === 'cuadros') tabs.current?.scrollToEnd({ animated: false })
@@ -26,11 +30,11 @@ export function CategoryTabs({ eventId, categoryId, activeTab }: CategoryTabsPro
       onContentSizeChange={revealBracketTab}
       horizontal
       showsHorizontalScrollIndicator={false}
+      style={{ flexGrow: 0 }}
       className="border-t border-b border-[#b6b5b7] bg-surface"
     >
       {CATEGORY_TABS.map((tab) => {
         const isActive = tab === activeTab
-        const href = eventCategoryTabPath(eventId, categoryId, tab)
         const iconColor = isActive ? '#B7BC33' : '#605E64'
         return (
           <Pressable
@@ -38,10 +42,10 @@ export function CategoryTabs({ eventId, categoryId, activeTab }: CategoryTabsPro
             accessibilityRole="tab"
             accessibilityState={{ selected: isActive }}
             onPress={() => {
-              if (!isActive) router.replace(href)
+              if (!isActive) onSelect(tab)
             }}
             className={cn(
-              'h-[57px] flex-row items-center gap-2 px-2 py-4',
+              'h-[57px] flex-row items-center gap-1.5 px-1.5 py-4',
               isActive ? 'border-b border-primary-600 bg-[#FAFAEB]' : 'bg-surface',
             )}
           >
