@@ -1,12 +1,14 @@
 import { useState, type ReactNode } from 'react'
-import { Image, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { LinearGradient, type LinearGradientProps } from 'expo-linear-gradient'
 import { API_BASE } from '@/lib/constants'
 import { FullscreenImageViewer } from '@/components/media/FullscreenImageViewer'
 import { absoluteMedia } from '@/features/club/profile/club-profile-model'
+import { EventFlyerImage } from './EventFlyerImage'
 
 type EventFlyerCoverProps = {
   flyerUrl?: string | null
+  flyerPositionY?: number | null
   title: string
   /** Size and shape of the franja. Heights stay as they were before the flyer. */
   style: StyleProp<ViewStyle>
@@ -18,11 +20,11 @@ type EventFlyerCoverProps = {
 }
 
 /**
- * Top franja of an event card (KAN-278): the club's flyer centered and cropped to fill it, or the lime gradient
+ * Top franja of an event card (KAN-278): the club's flyer cropped to fill it, or the lime gradient
  * when there is none. Tapping the flyer opens it whole in the fullscreen viewer; the badges stay on top over a
  * soft dark scrim so they remain legible over any image.
  */
-export function EventFlyerCover({ flyerUrl, title, style, gradient, overlayStyle, children }: EventFlyerCoverProps) {
+export function EventFlyerCover({ flyerUrl, flyerPositionY, title, style, gradient, overlayStyle, children }: EventFlyerCoverProps) {
   const url = absoluteMedia(flyerUrl, API_BASE) ?? undefined
   const [failedUrl, setFailedUrl] = useState<string>()
   const [viewing, setViewing] = useState(false)
@@ -30,7 +32,7 @@ export function EventFlyerCover({ flyerUrl, title, style, gradient, overlayStyle
   return <View style={[styles.root, style, flyer && styles.dark]}>
     {flyer ? <Pressable accessibilityRole="imagebutton" accessibilityLabel={'Ver flyer de ' + title}
       onPress={() => setViewing(true)} style={StyleSheet.absoluteFill}>
-      <Image source={{ uri: flyer }} resizeMode="cover" onError={() => setFailedUrl(flyer)} style={StyleSheet.absoluteFill} />
+      <EventFlyerImage key={flyer} uri={flyer} position={flyerPositionY} onError={() => setFailedUrl(flyer)} />
       <LinearGradient pointerEvents="none" colors={['rgba(18,15,24,0.4)', 'rgba(18,15,24,0)']} style={styles.scrim} />
     </Pressable> : <LinearGradient {...gradient} style={StyleSheet.absoluteFill} />}
     <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, overlayStyle]}>{children}</View>

@@ -21,6 +21,7 @@ function loadModule(file) {
 
 const model = loadModule('src/features/club/events/event-model.ts')
 const cover = read('src/features/events/components/EventFlyerCover.tsx')
+const image = read('src/features/events/components/EventFlyerImage.tsx')
 const viewer = read('src/components/media/FullscreenImageViewer.tsx')
 const sharedCard = read('src/features/events/components/EventCard.tsx')
 const screen = read('src/features/club/events/ClubEventsScreen.tsx')
@@ -36,8 +37,9 @@ test('the wizard starts from the saved flyer and sends nothing about it when it 
 })
 
 test('upload sends the key; removing a saved flyer clears it; removing an unsaved one sends nothing', () => {
-  const uploaded = model.withUploadedFlyer(model.eventDraft({ ...saved, flyerUrl: '/a' }), { mediaKey: 'k', url: '/u' })
+  const uploaded = model.withUploadedFlyer(model.eventDraft({ ...saved, flyerUrl: '/a' }), { mediaKey: 'k', url: '/u' }, 100)
   assert.equal(model.eventWrite(uploaded).flyerMediaKey, 'k')
+  assert.equal(model.eventWrite(uploaded).flyerPositionY, 100)
   assert.equal(model.eventWrite(uploaded).clearFlyer, undefined)
   const removed = model.withoutFlyer(model.eventDraft({ ...saved, flyerUrl: '/a' }), { ...saved, flyerUrl: '/a' })
   assert.equal(removed.flyerUrl, null)
@@ -62,14 +64,15 @@ test('only draft and published events offer the flyer (edit wizard)', () => {
 })
 
 test('cards keep their franja heights and show the flyer cropped or the gradient', () => {
-  assert.match(cover, /resizeMode="cover"/)
+  assert.match(cover, /<EventFlyerImage [^\n]*position=\{flyerPositionY\}/)
+  assert.match(image, /resizeMode=\{placement \? 'stretch' : 'cover'\}/)
   assert.match(cover, /onError=\{\(\) => setFailedUrl\(flyer\)\}/)
   assert.match(cover, /<LinearGradient \{\.\.\.gradient\} style=\{StyleSheet\.absoluteFill\} \/>/)
   assert.match(sharedCard, /const cover = \{ height: 111,/)
   assert.match(sharedCard, /<EventFlyerCover flyerUrl=\{event\.flyerUrl\} title=\{event\.title\}/)
   assert.match(screen, /<EventFlyerCover flyerUrl=\{event\.flyerUrl\} title=\{event\.name\} style=\{s\.coverSize\}/)
   assert.match(read('src/features/club/events/EventShell.tsx'), /coverSize: \{ height: 110 \}/)
-  assert.match(screen, /flyerUrl: event\.flyerUrl,\n\s*\}\} \/>/)
+  assert.match(screen, /flyerUrl: event\.flyerUrl, flyerPositionY: event\.flyerPositionY,\r?\n\s*\}\} \/>/)
 })
 
 test('the viewer is a dark fullscreen modal that shows the whole image and closes with X, outside tap or Back', () => {

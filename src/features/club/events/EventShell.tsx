@@ -17,7 +17,6 @@ import { singleFlight } from './division-model'
 export const eventIcons = {
   hubMenu: Image.resolveAssetSource(require('@/assets/club-events/hub-menu.svg')),
   hubEmpty: Image.resolveAssetSource(require('@/assets/club-events/hub-empty.svg')),
-  hubCalendarNotice: Image.resolveAssetSource(require('@/assets/club-events/hub-calendar-notice.svg')),
   hubScheduleNotice: Image.resolveAssetSource(require('@/assets/club-events/hub-schedule-notice.svg')),
   hubCancelled: Image.resolveAssetSource(require('@/assets/club-events/hub-cancelled.svg')),
   menuOpen: Image.resolveAssetSource(require('@/assets/club-events/menu-open.svg')),
@@ -50,7 +49,7 @@ export function Icon({ name }: { name: keyof typeof venueIcons }) {
 }
 export function EventIcon({ name }: { name: keyof typeof eventIcons }) {
   const size = name === 'pairPlayer' ? 19.9832 :
-    name === 'hubScheduleNotice' || name === 'hubCalendarNotice' || name === 'hubCancelled' || name === 'pairRejected' || name === 'inviteInfo' ? 20 : 24
+    name === 'hubScheduleNotice' || name === 'hubCancelled' || name === 'pairRejected' || name === 'inviteInfo' ? 20 : 24
   return <SvgUri uri={eventIcons[name]?.uri ?? null} width={size} height={size} />
 }
 export function Copy({ children, strong = false, small = false, muted = false }: {
@@ -121,8 +120,8 @@ export const s = StyleSheet.create({
   more: { height: 44, width: 44, alignItems: 'center', justifyContent: 'center' },
   hubSummary: { padding: 15, gap: 10 },
   summaryTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
-  hubWarning: { borderColor: '#ffdca8', backgroundColor: '#fcf4e6' },
   hubNeutral: { borderColor: '#e7e7e8', backgroundColor: '#f6f6f6' },
+  hubWarning: { borderColor: '#ffdca8', backgroundColor: '#fcf4e6' },
   categoryHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sectionTitle: { fontSize: 18, lineHeight: 28, color: '#120f18' },
   categoriesEmpty: { alignItems: 'center', gap: 4, borderWidth: 1, borderColor: '#dedde0', backgroundColor: '#fefefe', borderRadius: 16, padding: 8 },

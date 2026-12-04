@@ -131,7 +131,8 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
         </View>} />)}
     </View>}
     {editable && divisions.data && <Button variant="secondary" style={[s.soft, atLimit && { backgroundColor: '#eef0c1' }]} className="disabled:opacity-100"
-      disabled={atLimit} onPress={() => push(base + '/new')}>
+      disabled={atLimit} onPress={() => push(base + '/new')}
+      leftIcon={<View style={atLimit && { opacity: 0.5 }}><EventIcon name="divisionAdd" /></View>}>
       <Text className="font-inter-500" style={[d.label, atLimit && { color: '#605e64' }]}>Agregar categoría</Text>
     </Button>}
     {atLimit && limit.data && <LimitBanner admin={admin} reason={limitReason(limit.data.limit ?? 0, limit.data.planCode, 'hub')} />}

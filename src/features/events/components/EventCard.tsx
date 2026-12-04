@@ -31,7 +31,7 @@ function badgeLabel(status: Event['status']) {
   return 'Borrador'
 }
 
-type CardEvent = Pick<Event, 'id' | 'title' | 'club' | 'status' | 'locationName' | 'dateLabel'> & { priceLabel?: string; flyerUrl?: string | null }
+type CardEvent = Pick<Event, 'id' | 'title' | 'club' | 'status' | 'locationName' | 'dateLabel' | 'flyerUrl' | 'flyerPositionY'> & { priceLabel?: string }
 
 const cover = { height: 111, borderTopLeftRadius: 16, borderTopRightRadius: 16 } as const
 const badgeOverlay = { alignItems: 'flex-end', paddingHorizontal: 10, paddingVertical: 12 } as const
@@ -48,7 +48,7 @@ export function EventCard({ event, detail = false, clubHub = false, href }: { ev
   const color = detail ? '#C9CF38' : '#605E64'
   const card = (
     <Card className="overflow-hidden rounded-2xl border border-[#e7e7e8]">
-      <EventFlyerCover flyerUrl={event.flyerUrl} title={event.title} style={cover}
+      <EventFlyerCover flyerUrl={event.flyerUrl} title={event.title} style={cover} flyerPositionY={event.flyerPositionY}
         gradient={{ colors: ['#e6e9a3', '#eef0c1'], locations: [0.019, 0.921], start: { x: 0, y: 1 }, end: { x: 1, y: 0 } }}
         overlayStyle={badgeOverlay}>
         <View pointerEvents="box-none">
