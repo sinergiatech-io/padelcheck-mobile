@@ -129,6 +129,8 @@ export type EventCategory = {
 
 export type Event = {
   id: string
+  flyerUrl?: string | null
+  flyerPositionY?: number | null
   title: string
   club: string
   locationId: string
@@ -159,4 +161,5 @@ export type PlayerEventDetail = {
   categoryCount: number
   categories: PlayerEventCategory[]
   flyerUrl?: string | null
+  flyerPositionY?: number | null
 }

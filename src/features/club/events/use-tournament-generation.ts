@@ -9,13 +9,15 @@ import { generationError, type SchedulingMode } from './tournament-generation'
 export function useTournamentGeneration(clubId: string, event: ClubEventDetail, done: () => void) {
   const cache = useQueryClient()
   const pending = useRef(false)
-  const [mode, select] = useState<SchedulingMode>('AUTO')
+  const [mode, select] = useState<SchedulingMode | null>(
+    event.playCalendarStatus === 'COMPLETE' ? 'AUTO' : null,
+  )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const autoBlocked = mode === 'AUTO' && event.playCalendarStatus !== 'COMPLETE'
 
   async function generate() {
-    if (pending.current || autoBlocked) return
+    if (pending.current || mode === null || autoBlocked) return
     pending.current = true
     setBusy(true)
     setError(null)

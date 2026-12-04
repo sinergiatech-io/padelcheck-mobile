@@ -37,6 +37,7 @@ export type ClubEvent = {
   entryFee: number
   /** Public URL of the event flyer (`/api/media/clubs/...`), or null when the card shows the lime gradient. */
   flyerUrl?: string | null
+  flyerPositionY?: number | null
 }
 
 export type ClubEventDetail = ClubEvent & {
@@ -66,6 +67,7 @@ export type EventDraft = {
   courtIds: string[]
   /** Flyer shown in step 1: the saved one, a freshly uploaded one, or none. */
   flyerUrl: string | null
+  flyerPositionY: number | null
   /** Key of a flyer uploaded in this wizard session; null keeps the saved flyer. */
   flyerMediaKey: string | null
   /** The saved flyer was removed in this session. */
@@ -81,19 +83,23 @@ export function eventDraft(event?: ClubEventDetail): EventDraft {
     venueIds: event?.venues.map(venue => venue.id) ?? [],
     courtIds: event?.courtIds ?? [],
     flyerUrl: event?.flyerUrl ?? null,
+    flyerPositionY: event?.flyerPositionY ?? null,
     flyerMediaKey: null,
     clearFlyer: false,
   }
 }
 
 /** Event fields as the API takes them (create and edit). The flyer travels only when it changed. */
-export type EventWrite = Omit<EventDraft, 'flyerUrl' | 'flyerMediaKey' | 'clearFlyer'> & { flyerMediaKey?: string; clearFlyer?: true }
+export type EventWrite = Omit<EventDraft, 'flyerUrl' | 'flyerPositionY' | 'flyerMediaKey' | 'clearFlyer'> & {
+  flyerMediaKey?: string; flyerPositionY?: number; clearFlyer?: true
+}
 
 export function eventWrite(draft: EventDraft): EventWrite {
   return {
     name: draft.name.trim(), startDate: draft.startDate, endDate: draft.endDate,
     playCalendarPreset: draft.playCalendarPreset, venueIds: draft.venueIds, courtIds: draft.courtIds,
     ...(draft.flyerMediaKey ? { flyerMediaKey: draft.flyerMediaKey } : draft.clearFlyer ? { clearFlyer: true as const } : {}),
+    ...(draft.flyerMediaKey && draft.flyerPositionY !== null ? { flyerPositionY: draft.flyerPositionY } : {}),
   }
 }
 
@@ -108,13 +114,13 @@ export function flyerFileError(file: { type: string; size?: number | null }) {
   return null
 }
 
-export function withUploadedFlyer(draft: EventDraft, media: { mediaKey: string; url: string }): EventDraft {
-  return { ...draft, flyerUrl: media.url, flyerMediaKey: media.mediaKey, clearFlyer: false }
+export function withUploadedFlyer(draft: EventDraft, media: { mediaKey: string; url: string }, position: number | null = null): EventDraft {
+  return { ...draft, flyerUrl: media.url, flyerMediaKey: media.mediaKey, flyerPositionY: position, clearFlyer: false }
 }
 
 /** Removing the flyer brings back the gradient; only an already saved flyer needs an explicit clear. */
 export function withoutFlyer(draft: EventDraft, event?: ClubEventDetail): EventDraft {
-  return { ...draft, flyerUrl: null, flyerMediaKey: null, clearFlyer: Boolean(event?.flyerUrl) }
+  return { ...draft, flyerUrl: null, flyerMediaKey: null, flyerPositionY: null, clearFlyer: Boolean(event?.flyerUrl) }
 }
 
 function isDate(value: string) {
@@ -189,11 +195,6 @@ export function eventPrice(value: number) {
 
 export function isCancellable(status: EventStatus) {
   return status === 'DRAFT' || status === 'INSCRIPTION_OPEN'
-}
-
-export function showCalendarNotice(event: ClubEventDetail) {
-  return event.playCalendarStatus === 'INCOMPLETE' &&
-    (event.status === 'DRAFT' || event.status === 'PUBLISHED' || event.status === 'INSCRIPTION_OPEN')
 }
 
 export function canEditEvent(status: EventStatus) {

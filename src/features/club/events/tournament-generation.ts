@@ -7,7 +7,7 @@ export const schedulingOptions = [
   { mode: 'MANUAL', title: 'Sin horarios (manual)', hint: 'Genera zonas y cruces. El club asigna horarios después.' },
 ] as const
 
-export const calendarRequired = 'Completá el calendario de juego para usar programación automática. También podés generar sin horarios.'
+export const calendarRequired = 'La programación automática requiere un calendario completo. Elegí «Sin horarios (manual)» para generar el torneo.'
 export const notEnoughPairs = 'No hay parejas suficientes para generar el torneo.'
 
 export function generationError(error: unknown) {

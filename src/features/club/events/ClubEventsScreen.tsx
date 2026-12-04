@@ -83,7 +83,7 @@ function EventList({ clubId, inactive }: { clubId: string; inactive: boolean }) 
 function EventCard({ event }: { event: ClubEvent }) {
   const location = venueLocation(event.venues)
   return <View style={s.eventCard}>
-    <EventFlyerCover flyerUrl={event.flyerUrl} title={event.name} style={s.coverSize}
+    <EventFlyerCover flyerUrl={event.flyerUrl} title={event.name} style={s.coverSize} flyerPositionY={event.flyerPositionY}
       gradient={{ colors: ['#e5e8a0', '#eef0c1'], start: { x: 0, y: 0 }, end: { x: 1, y: 1 } }} overlayStyle={s.coverOverlay}>
       <View style={[s.badge, event.status === 'INSCRIPTION_OPEN' && s.openBadge]}><Copy small>{statusLabels[event.status]}</Copy></View>
     </EventFlyerCover>
@@ -140,7 +140,7 @@ function HubSummary({ event }: { event: ClubEventDetail }) {
   return <TournamentCard detail clubHub event={{
     id: event.id, status: event.status, title: event.name, club: '',
     locationName: venue, dateLabel: eventDates(event.startDate, event.endDate),
-    priceLabel: event.entryFee == null ? undefined : eventPrice(event.entryFee), flyerUrl: event.flyerUrl,
+    priceLabel: event.entryFee == null ? undefined : eventPrice(event.entryFee), flyerUrl: event.flyerUrl, flyerPositionY: event.flyerPositionY,
   }} />
 }
 
@@ -196,8 +196,8 @@ function EventHub({ clubId, event, loadError, refresh, inactive }: {
     <HubSummary event={event} />
     {schedulesPending && <View accessibilityLiveRegion="polite" style={[s.notice, s.hubWarning]}><EventIcon name="hubScheduleNotice" /><View style={s.flex}><Copy strong>Horarios a definir</Copy><Copy small muted>
       Quedan partidos sin programar. Asignalos desde la categoría que los tiene pendientes.</Copy></View></View>}
-    {notice && <View accessibilityLiveRegion="polite" style={[s.notice, notice.tone === 'warning' ? s.hubWarning : s.hubNeutral]}>
-      <EventIcon name={notice.tone === 'warning' ? 'hubCalendarNotice' : 'hubCancelled'} />
+    {notice && <View accessibilityLiveRegion="polite" style={[s.notice, s.hubNeutral]}>
+      <EventIcon name="hubCancelled" />
       <View style={s.flex}><Text className="font-inter-600" style={s.copy}>{notice.title}</Text>
         <Copy small muted>{notice.detail}</Copy></View>
     </View>}
@@ -320,8 +320,8 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
       <Field label="Fecha de inicio"><Input style={s.field} accessibilityLabel="Fecha de inicio, año mes día" placeholder="AAAA-MM-DD" maxLength={10} value={draft.startDate} onChangeText={startDate => set({ startDate })} /></Field>
       <Field label="Fecha de finalización"><Input style={s.field} accessibilityLabel="Fecha de finalización, año mes día" placeholder="AAAA-MM-DD" maxLength={10} value={draft.endDate} onChangeText={endDate => set({ endDate })} /></Field>
       {invalid && !validEventDates(draft) && <Notice error>Completá el nombre y las fechas. La fecha de finalización debe ser igual o posterior al inicio.</Notice>}
-      <EventFlyerField clubId={clubId} flyerUrl={draft.flyerUrl} onUploadingChange={setFlyerUploading}
-        onUploaded={media => setDraft(current => withUploadedFlyer(current, media))}
+      <EventFlyerField clubId={clubId} flyerUrl={draft.flyerUrl} flyerPositionY={draft.flyerPositionY} onUploadingChange={setFlyerUploading}
+        onUploaded={(media, position) => setDraft(current => withUploadedFlyer(current, media, position))}
         onRemove={() => setDraft(current => withoutFlyer(current, event))} />
     </>}
     {step === 2 && <>

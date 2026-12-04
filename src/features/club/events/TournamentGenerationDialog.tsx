@@ -13,7 +13,7 @@ export function TournamentGenerationDialog({ clubId, event, divisions, close }: 
   const insets = useSafeAreaInsets()
   const summary = generationSummary(divisions)
   const { mode, select, busy, autoBlocked, error, generate } = useTournamentGeneration(clubId, event, close)
-  const blocked = summary.insufficient || divisions.length === 0 || autoBlocked
+  const blocked = summary.insufficient || divisions.length === 0 || mode === null || autoBlocked
   const errorMessage = error ?? (summary.insufficient ? notEnoughPairs : null)
   return <Modal visible transparent animationType="fade" onRequestClose={() => { if (!busy) close() }}>
     <View style={styles.overlay}>
