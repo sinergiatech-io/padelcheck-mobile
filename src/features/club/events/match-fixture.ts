@@ -32,6 +32,25 @@ export type Standing = {
   setsFor: number; setsAgainst: number; gamesFor: number; gamesAgainst: number
 }
 
+export type ZonePairSelection = { zoneId: string; pairId: string }
+export type PairSwap = { first: ZonePairSelection; second: ZonePairSelection }
+export type SwappedZone = { id: string; standings: Standing[]; matches: FixtureMatch[] }
+
+export const zoneHasStarted = (match: FixtureMatch) =>
+  !!match.result || match.status === 'IN_PROGRESS' || match.status === 'FINISHED' || match.status === 'WALKOVER'
+
+export function pairSwapError(error: unknown) {
+  if (fixtureReadDenied(error)) return 'No tenés permiso para intercambiar parejas.'
+  switch (errorCode(error)) {
+    case 'MATCH_FIXTURE_CLOSED': return 'El evento o la categoría está cerrado.'
+    case 'ZONE_SWAP_KNOCKOUT_RESOLVED': return 'El cuadro eliminatorio ya tiene parejas asignadas.'
+    case 'ZONE_SWAP_ZONE_UNAVAILABLE': return 'Una de las zonas elegidas ya tiene un partido en curso, un resultado o un walkover.'
+    case 'ZONE_SWAP_SELECTION_CHANGED': return 'Las parejas cambiaron de zona. Revisá la clasificación y volvé a elegir.'
+    case 'ZONE_SWAP_REQUIRES_DISTINCT_ZONES': return 'Elegí dos parejas de zonas distintas.'
+    default: return 'No pudimos confirmar el intercambio. Revisá la clasificación antes de volver a intentar.'
+  }
+}
+
 export type FixtureAction = 'schedule' | 'result' | 'walkover' | 'view'
 export type MatchOperation = { match: FixtureMatch; kind: FixtureAction }
 export type MatchWrite =

@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { categoryQualifierKey } from '@/features/events/api/category-qualifier.api'
 import { clubEvents } from './event-api'
 import type { ClubEventDetail } from './event-model'
-import { fixtureReadDenied, matchError, zonesFor, type MatchOperation, type MatchWrite } from './match-fixture'
+import { fixtureReadDenied, matchError, pairSwapError, zonesFor, type MatchOperation, type MatchWrite, type PairSwap } from './match-fixture'
 import { detailKey, listKey } from './use-club-events'
 import { divisionsKey, useDivisions } from './use-divisions'
 import { useDivisionFixture, fixtureKey } from './use-tournament-generation'
@@ -17,8 +17,9 @@ export function useClubFixture(clubId: string, event: ClubEventDetail, divisionI
   const zones = zonesFor(matches)
   const zoneIds = zones.map(zone => zone.id)
   const standingsKey = ['club-zone-standings', clubId, event.id, divisionId]
+  const standingsQueryKey = [...standingsKey, zoneIds]
   const standings = useQuery({
-    queryKey: [...standingsKey, zoneIds],
+    queryKey: standingsQueryKey,
     enabled: !denied && zoneIds.length > 0,
     retry: false,
     queryFn: async ({ signal }) => Object.fromEntries(await Promise.all(zoneIds.map(async zoneId =>
@@ -81,5 +82,35 @@ export function useClubFixture(clubId: string, event: ClubEventDetail, divisionI
     }
   }
 
-  return { divisions, fixture, denied, matches, zones, standings, refresh, operation, show, busy, error, save }
+  async function swapPairs(selection: PairSwap): Promise<string | null> {
+    if (saving.current || denied) return 'El fixture no está disponible para editar.'
+    saving.current = true
+    setBusy(true)
+    const key = fixtureKey(clubId, event.id, divisionId)
+    const qualifierKey = categoryQualifierKey(event.id, divisionId)
+    try {
+      const updated = await clubEvents.swapPairs(clubId, event.id, divisionId, selection)
+      await Promise.all([
+        cache.cancelQueries({ queryKey: key }),
+        cache.cancelQueries({ queryKey: standingsKey }),
+      ])
+      const updatedMatches = new Map(updated.flatMap(zone => zone.matches.map(match => [match.id, match] as const)))
+      cache.setQueryData<typeof matches>(key, current => current?.map(match => updatedMatches.get(match.id) ?? match))
+      cache.setQueryData<typeof standings.data>(standingsQueryKey, current => ({
+        ...current,
+        ...Object.fromEntries(updated.map(zone => [zone.id, zone.standings])),
+      }))
+      return null
+    } catch (failure) {
+      return pairSwapError(failure)
+    } finally {
+      void cache.invalidateQueries({ queryKey: key })
+      void cache.invalidateQueries({ queryKey: standingsKey })
+      void cache.invalidateQueries({ queryKey: qualifierKey })
+      saving.current = false
+      setBusy(false)
+    }
+  }
+
+  return { divisions, fixture, denied, matches, zones, standings, refresh, operation, show, busy, error, save, swapPairs }
 }

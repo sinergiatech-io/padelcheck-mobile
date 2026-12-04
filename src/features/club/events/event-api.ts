@@ -1,6 +1,6 @@
 import { apiClient } from '@/lib/api-client'
 import type { SchedulingMode } from './tournament-generation'
-import type { FixtureMatch, MatchWrite, Standing } from './match-fixture'
+import type { FixtureMatch, MatchWrite, PairSwap, Standing, SwappedZone } from './match-fixture'
 import type { Calendar, ClubEvent, ClubEventDetail, EventWrite, Preset, RegistrationWindow, VenueOption } from './event-model'
 
 const base = (clubId: string) => '/clubs/' + encodeURIComponent(clubId) + '/events'
@@ -18,6 +18,9 @@ export const clubEvents = {
   standings: (clubId: string, eventId: string, divisionId: string, zoneId: string, signal?: AbortSignal) =>
     apiClient.get<Standing[]>(divisionPath(clubId, eventId, divisionId) + '/zones/' + encodeURIComponent(zoneId) + '/standings',
       { signal, timeoutMs }),
+  swapPairs: (clubId: string, eventId: string, divisionId: string, selection: PairSwap) =>
+    apiClient.post<SwappedZone[]>(divisionPath(clubId, eventId, divisionId) + '/matches/zone-pair-swap',
+      selection, { timeoutMs }),
   saveMatch: (clubId: string, eventId: string, divisionId: string, matchId: string, correction: boolean, write: MatchWrite) => {
     const path = divisionPath(clubId, eventId, divisionId) + '/matches/' + encodeURIComponent(matchId) + '/' + write.kind
     if (write.kind === 'schedule') return apiClient.patch<FixtureMatch>(path, write.body, { timeoutMs })
