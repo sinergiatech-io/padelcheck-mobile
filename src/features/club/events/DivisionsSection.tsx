@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { BackHandler, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
+import { Ban } from 'lucide-react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
+import { publicTournamentKey } from '@/features/public-tournaments/api'
+import { entriesKey } from './club-pair-registration'
 import { Copy, EventIcon, ROOT, Shell, push, replace, s } from './EventShell'
 import { divisionApi } from './division-api'
 import { DivisionFixture } from './DivisionFixture'
@@ -15,6 +19,7 @@ import { Banner, CatalogState, CriterionFields, DivisionCard, LimitBanner, Quota
 import { canEditEvent, type ClubEventDetail } from './event-model'
 import { categoryCount } from './hub-model'
 import { categoryFixtureHint, categoryHint, categoryOccupancy } from './event-hub-actions'
+import { minimumConfirmedPairs } from './tournament-generation'
 import { detailKey, listKey } from './use-club-events'
 import { divisionsKey, limitKey, useCatalog, useDivisionLimit, useDivisions } from './use-divisions'
 
@@ -53,6 +58,7 @@ export function useHubRefetch(clubId: string, eventId: string) {
 export function DivisionsSection({ clubId, event, inactive }: { clubId: string; event: ClubEventDetail; inactive: boolean }) {
   const admin = useAdmin(clubId)
   const editable = !inactive && canEditEvent(event.status)
+  const registrationClosed = event.status === 'INSCRIPTION_CLOSED'
   const divisions = useDivisions(clubId, event.id)
   const limit = useDivisionLimit(clubId, event.id, editable)
   const refresh = useRefreshEvent(clubId, event.id)
@@ -70,7 +76,7 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
 
   return <View style={s.gap} accessibilityLabel="Categorías">
     {saved && !cancelled && <Banner tone="success" title="Cambios guardados">La categoría se actualizó.</Banner>}
-    {cancelled && <Banner tone="success" title="Categoría cancelada">Historial conservado. Las demás categorías no cambian.</Banner>}
+    {cancelled && <Banner tone="success" title="Categoría cancelada">Podés consultarla en el historial del evento.</Banner>}
     <View style={s.categoryHeader}>
       <Text accessibilityRole="header" className="font-inter-600" style={s.sectionTitle}>Categorías</Text>
       {divisions.data && active.length > 0
@@ -85,7 +91,7 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
       <Button variant="secondary" style={s.soft} onPress={() => void divisions.refetch()}>Reintentar</Button>
     </>}
     {divisions.isSuccess && active.length === 0 && <View style={s.categoriesEmpty}><EventIcon name="hubEmpty" />
-      <Text className="font-inter-500" style={d.muted}>Todavía no hay categorías</Text>
+      <Text className="font-inter-500" style={d.muted}>{history.length > 0 ? 'No hay categorías activas' : 'Todavía no hay categorías'}</Text>
       {editable && <Text className="font-sans" style={s.categoryHint}>Agregá una categoría para publicar el evento o abrir la inscripción.</Text>}
     </View>}
     {active.map(division => {
@@ -94,6 +100,8 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
       const target = base + '/' + division.id + (fixture ? '/matches' : '')
       const unscheduled = event.status === 'IN_PROGRESS' && event.schedulingMode === 'MANUAL'
         ? division.unscheduledMatchCount ?? 0 : 0
+      const closed = registrationClosed && division.status === 'INSCRIPTION_CLOSED'
+      const count = division.confirmedPairCount
       return <View key={division.id} style={s.eventCard}>
         <Pressable accessibilityRole="link" onPress={() => push(target)} style={fixtureStyles.card}>
           <View style={fixtureStyles.body}>
@@ -108,6 +116,16 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
         </Pressable>
         {!inactive && unscheduled > 0 && <View style={fixtureStyles.action}>
           <Button size="lg" style={fixtureStyles.button} onPress={() => push(target + '/unscheduled')}>Asignar horarios</Button>
+        </View>}
+        {closed && <View style={fixtureStyles.action}>
+          {count != null && count < minimumConfirmedPairs && <Text className="font-sans" style={[d.hint, s.dangerText]}>
+            Mínimo de {minimumConfirmedPairs} parejas confirmadas.
+          </Text>}
+          {!inactive && <Pressable accessibilityRole="button" accessibilityLabel={'Cancelar categoría ' + title}
+            style={fixtureStyles.cancelAction} onPress={() => { setCancelled(false); setCancelling(division) }}>
+            <View aria-hidden><Ban size={16} color={s.dangerText.color} /></View>
+            <Text className="font-inter-500" style={[s.copy, s.dangerText]}>Cancelar categoría</Text>
+          </Pressable>}
         </View>}
         {editable && <View style={fixtureStyles.action}>
           <View style={[s.row, { gap: 8 }]}>
@@ -142,7 +160,7 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
       <Text className="font-inter-500" style={[d.label, atLimit && { color: '#605e64' }]}>Agregar categoría</Text>
     </Button>}
     {atLimit && limit.data && <LimitBanner admin={admin} reason={limitReason(limit.data.limit ?? 0, limit.data.planCode, 'hub')} />}
-    {cancelling && <CancelDivisionDialog clubId={clubId} eventId={event.id} division={cancelling}
+    {cancelling && <CancelDivisionDialog clubId={clubId} eventId={event.id} division={cancelling} registrationClosed={registrationClosed}
       close={() => setCancelling(null)}
       done={() => { setCancelling(null); setCancelled(true); void refresh() }} />}
   </View>
@@ -152,17 +170,32 @@ const fixtureStyles = StyleSheet.create({
   card: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 15, gap: 12 },
   body: { flex: 1, gap: 8 },
   categoryAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+  cancelAction: { minHeight: 44, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 8 },
   action: { paddingHorizontal: 15, paddingBottom: 15 },
   button: { height: 40, borderRadius: 8, backgroundColor: '#c9cf38' },
+  sheetOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#00000073' },
+  sheet: { borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: '#fefefe' },
+  sheetHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: '#dedede', marginBottom: 14 },
+  confirmCancel: { backgroundColor: '#b51e15', flex: 1.35 },
+  confirmCancelText: { color: '#fff', textAlign: 'center' },
 })
 
-function CancelDivisionDialog({ clubId, eventId, division, close, done }: {
-  clubId: string; eventId: string; division: Division; close: () => void; done: () => void
+function CancelDivisionDialog({ clubId, eventId, division, registrationClosed, close, done }: {
+  clubId: string; eventId: string; division: Division; registrationClosed: boolean; close: () => void; done: () => void
 }) {
   const pending = useRef(false)
   const cache = useQueryClient()
+  const { user } = useAuth()
+  const insets = useSafeAreaInsets()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
+  const confirmed = division.confirmedPairCount
+  const waitlisted = division.waitlistPairCount
+  const countUnknown = confirmed == null || waitlisted == null
+  const counts = [confirmed != null && confirmed > 0 && (confirmed === 1 ? '1 pareja confirmada' : confirmed + ' parejas confirmadas'),
+    waitlisted != null && waitlisted > 0 && (waitlisted === 1 ? '1 pareja en espera' : waitlisted + ' parejas en espera')]
+    .filter(Boolean).join(' y ')
+  const title = savedTitle(division)
   async function cancel() {
     if (pending.current) return
     pending.current = true
@@ -170,7 +203,11 @@ function CancelDivisionDialog({ clubId, eventId, division, close, done }: {
     setError(false)
     try {
       const result = await divisionApi.cancel(clubId, eventId, division.id)
-      cache.setQueryData<Division[]>(divisionsKey(clubId, eventId), list => list?.map(item => item.id === result.id ? result : item))
+      const key = divisionsKey(clubId, eventId)
+      await cache.cancelQueries({ queryKey: key, exact: true })
+      cache.setQueryData<Division[]>(key, list => list?.map(item => item.id === result.id ? result : item))
+      void cache.invalidateQueries({ queryKey: publicTournamentKey })
+      void cache.invalidateQueries({ queryKey: entriesKey(user?.userId, { clubId, eventId, divisionId: division.id }), exact: true })
       done()
     } catch {
       setError(true)
@@ -180,21 +217,37 @@ function CancelDivisionDialog({ clubId, eventId, division, close, done }: {
     }
   }
   return <Modal visible transparent animationType="fade" onRequestClose={() => { if (!pending.current) close() }}>
-    <View style={s.overlay}><View style={s.dialog} accessibilityViewIsModal>
+    <View style={registrationClosed ? fixtureStyles.sheetOverlay : s.overlay}>
+      <View style={registrationClosed ? [fixtureStyles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }] : s.dialog} accessibilityViewIsModal>
       <View style={s.dialogHeader}>
-        <Text accessibilityRole="header" className="font-inter-600" style={s.sectionTitle}>¿Cancelar esta categoría?</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" accessibilityState={{ disabled: busy }} disabled={busy} onPress={close}><EventIcon name="modalClose" /></Pressable>
+        <View style={s.flex}>
+          {registrationClosed && <View style={fixtureStyles.sheetHandle} />}
+          <Text accessibilityRole="header" className="font-inter-600" style={s.sectionTitle}>
+            {registrationClosed ? '¿Cancelar ' + title + '?' : '¿Cancelar esta categoría?'}
+          </Text>
+        </View>
+        {!registrationClosed && <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" accessibilityState={{ disabled: busy }} disabled={busy} onPress={close}><EventIcon name="modalClose" /></Pressable>}
       </View>
       <View style={s.dialogContent}>
-        <Text className="font-inter-600" style={s.strong}>{savedTitle(division)}</Text>
-        <Text className="font-sans" style={d.muted}>Se conservará su historial y las demás categorías del evento no se modificarán.</Text>
+        {registrationClosed ? <>
+          <Text className="font-sans" style={d.muted}>{countUnknown
+            ? 'Se cancelarán todas las inscripciones activas de esta categoría.'
+            : counts ? 'Se cancelarán las inscripciones de ' + counts + '.' : 'La categoría tiene 0 parejas inscriptas.'}</Text>
+          <Text className="font-sans" style={d.muted}>La categoría quedará visible como cancelada.</Text>
+          {(countUnknown || counts !== '') && <Text className="font-sans" style={d.muted}>Si hubo cobros, el club gestiona las devoluciones.</Text>}
+        </> : <>
+          <Text className="font-inter-600" style={s.strong}>{title}</Text>
+          <Text className="font-sans" style={d.muted}>La categoría quedará visible en el historial del evento.</Text>
+        </>}
         {busy && <Banner tone="loading" title="Cancelando categoría">Esperá a que termine la operación.</Banner>}
-        {error && <Banner tone="error" title="No pudimos cancelar">La categoría sigue activa. Volvé a intentar.</Banner>}
+        {error && <Banner tone="error" title="No pudimos confirmar la cancelación">Actualizá el evento o volvé a intentar.</Banner>}
         <View style={[s.row, { gap: 12, paddingTop: 12 }]}>
           <Button variant="secondary" style={[s.soft, s.flex]} disabled={busy} onPress={close}>Volver</Button>
-          <Button variant="secondary" style={[s.danger, s.flex]} className={busy ? 'disabled:opacity-100' : undefined} loading={busy}
+          <Button variant="secondary" style={[s.danger, s.flex, registrationClosed && fixtureStyles.confirmCancel]} className={busy ? 'disabled:opacity-100' : undefined} loading={busy}
             loadingLabel="Cancelando categoría" onPress={() => void cancel()}>
-            <Text className="font-inter-500" style={s.dangerText}>Cancelar categoría</Text>
+            <Text className="font-inter-500" style={registrationClosed ? fixtureStyles.confirmCancelText : s.dangerText}>
+              {registrationClosed ? 'Confirmar cancelación' : 'Cancelar categoría'}
+            </Text>
           </Button>
         </View>
       </View>

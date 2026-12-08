@@ -28,7 +28,7 @@ function entriesPath({ clubId, eventId, divisionId }: EntryScope) {
     '/divisions/' + encodeURIComponent(divisionId) + '/entries'
 }
 
-function entriesKey(userId: string | undefined, scope: EntryScope) {
+export function entriesKey(userId: string | undefined, scope: EntryScope) {
   return ['club-division-entries', userId, scope.clubId, scope.eventId, scope.divisionId]
 }
 
