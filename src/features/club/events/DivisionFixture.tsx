@@ -8,7 +8,7 @@ import { useAuth } from '@/context/AuthContext'
 import { CATEGORY_TAB_LABELS } from '@/features/events/category-routes'
 import { CategoryTabBar } from '@/features/events/components/CategoryTabs'
 import type { CategoryTab } from '@/features/events/types'
-import { Copy, Retry, ROOT, Shell, replace } from './EventShell'
+import { Copy, Retry, ROOT, Shell, replace, s } from './EventShell'
 import type { ClubEventDetail } from './event-model'
 import { savedTitle } from './division-model'
 import {

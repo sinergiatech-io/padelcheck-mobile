@@ -9,6 +9,7 @@ export const schedulingOptions = [
 
 export const calendarRequired = 'La programación automática requiere un calendario completo. Elegí «Sin horarios (manual)» para generar el torneo.'
 export const notEnoughPairs = 'No hay parejas suficientes para generar el torneo.'
+export const minimumConfirmedPairs = 6
 
 export function generationError(error: unknown) {
   const code = errorCode(error)
@@ -32,7 +33,7 @@ export function generationSummary(divisions: Division[]) {
     total: divisions.length + (divisions.length === 1 ? ' categoría' : ' categorías') + ' · ' +
       total + (total === 1 ? ' pareja confirmada' : ' parejas confirmadas'),
     breakdown: divisions.map(division => savedTitle(division) + ' (' + (division.confirmedPairCount ?? 0) + ')').join(' · '),
-    insufficient: divisions.some(division => division.confirmedPairCount != null && division.confirmedPairCount < 6),
+    insufficient: divisions.some(division => division.confirmedPairCount != null && division.confirmedPairCount < minimumConfirmedPairs),
   }
 }
 
