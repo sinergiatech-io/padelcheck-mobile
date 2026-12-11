@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useState } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { router } from 'expo-router'
@@ -58,7 +59,7 @@ export default function PlayersScreen() {
     <RefreshableScrollView alwaysBounceVertical={active} refreshing={refreshing} onRefresh={handleRefresh}
       keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, flexGrow: 1 }}>
       {!active && <Text className="py-5 font-sans text-sm text-[#605e64]">Buscá por nombre o elegí un filtro.</Text>}
-      {active && results.isPending && <View accessible accessibilityLabel="Buscando jugadores" className="gap-2">
+      {active && results.isPending && <Skeleton accessible accessibilityLabel="Buscando jugadores" className="gap-2">
         {[1, 2, 3, 4, 5].map(id => <View key={id} className="h-[66px] flex-row items-center gap-3 rounded-xl border border-divider bg-white px-3">
           <View className="h-10 w-10 rounded-full bg-divider" />
           <View className="gap-2">
@@ -66,7 +67,7 @@ export default function PlayersScreen() {
             <View className="h-2.5 w-[90px] rounded bg-divider" />
           </View>
         </View>)}
-      </View>}
+      </Skeleton>}
       {active && results.isError && <View className="pb-3">
         <View className="items-center gap-1 rounded-2xl border border-divider bg-white p-2">
           <CircleX size={20} color="#605E64" />

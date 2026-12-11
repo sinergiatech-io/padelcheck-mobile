@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useState } from 'react'
 import { Image, Pressable, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -68,9 +69,9 @@ export function ProfileError({ onRetry, message = 'No pudimos cargar el perfil.'
 }
 
 export function ProfileSkeleton() {
-  return <View accessibilityLabel="Cargando" className="gap-5">
+  return <Skeleton accessibilityLabel="Cargando" className="gap-5">
     {[155, 40, 130].map(height => <View key={height} style={{ height }} className="rounded-2xl bg-[#e7e7e8]" />)}
-  </View>
+  </Skeleton>
 }
 
 export function ProfileAvatar({ profile, preview, size = 64 }: { profile: SportingProfile; preview?: string; size?: number }) {

@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, Text, View } from 'react-native'
 import { Redirect, useLocalSearchParams } from 'expo-router'
@@ -68,9 +69,9 @@ function EventList({ clubId, inactive }: { clubId: string; inactive: boolean }) 
         onChangeText={search.setSearch} style={s.search} />
       <View pointerEvents="none" style={s.searchIcon}><SearchFieldIcon /></View>
     </View>
-    {query.isPending && <View accessible accessibilityLabel="Cargando eventos" style={s.gap}>
+    {query.isPending && <Skeleton accessible accessibilityLabel="Cargando eventos" style={s.gap}>
       {[1, 2].map(item => <View key={item} style={s.skeleton} />)}
-    </View>}
+    </Skeleton>}
     {query.isError && <Retry retry={() => void query.refetch()}>No pudimos cargar los eventos.</Retry>}
     {query.data && search.searching && <View accessibilityLiveRegion="polite" style={[s.notice, s.info]}>
       <EventIcon name="listDate" /><View style={s.flex}><Copy strong>Buscando eventos</Copy><Copy small muted>Esperá un momento.</Copy></View>

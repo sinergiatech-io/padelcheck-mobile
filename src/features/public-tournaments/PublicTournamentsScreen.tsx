@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, router, useLocalSearchParams } from 'expo-router'
 import { Pressable, ScrollView, Text, View } from 'react-native'
@@ -136,7 +137,7 @@ export function PublicEventsScreen() {
     </View>
     <Text accessibilityRole="header" className={heading}>{search.trim() ? 'Resultados de búsqueda' : 'Torneos en tu zona'}</Text>
     {search.trim() !== query.trim() || (active.isPending && (searching || zone || state.mode === 'detecting')) ? (
-      <View accessibilityLabel="Cargando torneos" className="gap-4"><View className="h-64 rounded-2xl bg-[#e7e7e8]" /><View className="h-64 rounded-2xl bg-[#e7e7e8]" /></View>
+      <Skeleton accessibilityLabel="Cargando torneos" className="gap-4"><View className="h-64 rounded-2xl bg-[#e7e7e8]" /><View className="h-64 rounded-2xl bg-[#e7e7e8]" /></Skeleton>
     ) : !searching && !zone ? (
       <View className={panel}><Text className={caption}>Elegí una zona para ver los torneos cercanos.</Text>
         <Button variant="ghost" onPress={() => choose(true)}>Elegir zona</Button></View>

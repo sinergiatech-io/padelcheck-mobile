@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { Image, Pressable, Text, View } from 'react-native'
 import { SvgUri } from 'react-native-svg'
 import { accessError } from '../api/events.api'
@@ -77,10 +78,10 @@ export function CategoryMatchesTab({ query, published, detailError, refreshing, 
   const cards = matches ? categoryMatchCards(matches) : []
   if (published && query.isPending && !error) {
     return (
-      <View accessible accessibilityLabel="Cargando partidos" className="gap-3">
+      <Skeleton accessible accessibilityLabel="Cargando partidos" className="gap-3">
         <View className="mb-[-6px] h-5 w-[123px] rounded bg-[#e8e8e8]" />
         {[0, 1, 2].map(index => <View key={index} className="h-[120px] rounded-xl bg-[#e8e8e8]" />)}
-      </View>
+      </Skeleton>
     )
   }
   const permission = accessError(error)
