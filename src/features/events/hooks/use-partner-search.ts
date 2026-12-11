@@ -3,6 +3,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { useAuth } from '@/context/AuthContext'
 import { registrationAccessDenied } from '../api/registration.api'
 import { fetchPlayerPage, type PartnerSearchScope } from '@/features/players/use-player-search'
+import { formatPlayerSearchCategory } from '@/lib/player-search-label'
 import type { EnrollablePlayer } from '../types'
 
 export function usePartnerSearch(scope: PartnerSearchScope, text: string, active: boolean, excludeIds: string[]) {
@@ -28,6 +29,7 @@ export function usePartnerSearch(scope: PartnerSearchScope, text: string, active
         id: item.playerId,
         name: [item.firstName, item.lastName].filter(Boolean).join(' '),
         location: item.city ?? '',
+        category: formatPlayerSearchCategory(item),
       }))) ?? []
     : []
   return { results, players, loading: active && (!settled || results.isPending) }

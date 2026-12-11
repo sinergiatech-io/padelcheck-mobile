@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { PlayerPersonIcon } from '@/components/icons/PlayerPersonIcon'
 import { cn } from '@/lib/utils'
+import { withPlayerSearchCategory } from '@/lib/player-search-label'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useEnrollmentModal } from '@/features/events/context/EnrollmentModalContext'
 import { useEnrollmentForm } from '@/features/events/hooks/use-enrollment-form'
@@ -48,9 +49,12 @@ function SelectedPlayerCard({
         <View className="h-10 w-10 items-center justify-center rounded-full bg-[#eef0c1]">
           <PlayerPersonIcon size={20} color="#C9CF38" />
         </View>
-        <Text className="flex-1 font-inter-600 text-body-sm text-dark-900" numberOfLines={1}>
-          {player.name}
-        </Text>
+        <View className="min-w-0 flex-1">
+          <Text className="font-inter-600 text-body-sm text-dark-900" numberOfLines={1}>
+            {player.name}
+          </Text>
+          {player.category ? <Text className="font-sans text-caption text-dark-700" numberOfLines={1}>{player.category}</Text> : null}
+        </View>
       </View>
       {clearable ? (
         <Pressable
@@ -100,7 +104,7 @@ function PartnerPicker({ scope, playerId, previousPartnerId, onSelect }: {
             <Pressable key={player.id} accessibilityRole="button" onPress={() => { Keyboard.dismiss(); onSelect(player) }} className="flex-row items-center gap-3 border-b border-divider p-2">
               <View className="h-10 w-10 items-center justify-center rounded-full bg-primary-500/10"><PlayerPersonIcon size={20} color="#c9cf38" /></View>
               <View className="min-w-0 flex-1">
-                <Text numberOfLines={1} className="font-inter-600 text-body-sm">{player.name}</Text>
+                <Text className="font-inter-600 text-body-sm">{withPlayerSearchCategory(player.name, player.category ?? '')}</Text>
                 {player.location ? <Text numberOfLines={1} className="font-sans text-caption text-dark-700">{player.location}</Text> : null}
               </View>
             </Pressable>

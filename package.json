@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test:event-flyer": "node --test tests/event-flyer.test.cjs",
     "test:time-input": "node --test tests/time-input.test.cjs",
+    "test:player-search-label": "node --test tests/player-search-label.test.cjs",
     "test:http": "node scripts/test-http.cjs",
     "test:session": "node scripts/test-session.cjs",
     "test:startup": "node scripts/test-startup.cjs",
