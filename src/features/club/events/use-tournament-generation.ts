@@ -1,20 +1,53 @@
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { clubEvents } from './event-api'
 import type { ClubEventDetail } from './event-model'
 import { detailKey, listKey } from './use-club-events'
 import { divisionsKey } from './use-divisions'
-import { generationError, type SchedulingMode } from './tournament-generation'
+import { generationError, initialChoice, pickMode, retryChoice, settleChoice, type SchedulingMode } from './tournament-generation'
 
 export function useTournamentGeneration(clubId: string, event: ClubEventDetail, done: () => void) {
   const cache = useQueryClient()
   const pending = useRef(false)
-  const [mode, select] = useState<SchedulingMode | null>(
-    event.playCalendarStatus === 'COMPLETE' ? 'AUTO' : null,
-  )
+  const [choice, setChoice] = useState(() => initialChoice(event))
+  const mode = choice.mode
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const autoBlocked = mode === 'AUTO' && event.playCalendarStatus !== 'COMPLETE'
+  const autoBlocked = mode === 'AUTO' && choice.check !== 'complete'
+  const mounted = useRef(true)
+  const checking = useRef(false)
+
+  const refreshCalendar = useCallback(async () => {
+    if (checking.current) return
+    checking.current = true
+    try {
+      const saved = await clubEvents.refreshPlayCalendar(clubId, event.id)
+      cache.setQueryData(detailKey(clubId, event.id), saved)
+      if (mounted.current) setChoice(current => settleChoice(current, saved))
+    } catch {
+      if (mounted.current) setChoice(current => settleChoice(current, 'error'))
+    } finally {
+      checking.current = false
+    }
+  }, [cache, clubId, event.id])
+
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
+
+  // Runs once per open: the initial state is 'checking' only for an INCOMPLETE preset calendar.
+  const initialCheck = useRef(choice.check === 'checking')
+  useEffect(() => {
+    if (!initialCheck.current) return
+    initialCheck.current = false
+    void refreshCalendar()
+  }, [refreshCalendar])
+
+  function retry() {
+    setChoice(retryChoice)
+    void refreshCalendar()
+  }
 
   async function generate() {
     if (pending.current || mode === null || autoBlocked) return
@@ -38,7 +71,10 @@ export function useTournamentGeneration(clubId: string, event: ClubEventDetail, 
     }
   }
 
-  return { mode, select: (value: SchedulingMode) => { setError(null); select(value) }, busy, error, autoBlocked, generate }
+  return {
+    mode, check: choice.check, retry, busy, error, autoBlocked, generate,
+    select: (value: SchedulingMode) => { setError(null); setChoice(current => pickMode(current, value)) },
+  }
 }
 
 export const fixtureKey = (clubId: string, eventId: string, divisionId: string) =>
