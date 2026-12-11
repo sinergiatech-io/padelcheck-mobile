@@ -3,7 +3,8 @@ import type { AccessContextSummary } from '@/types/auth'
 import { clubEvents } from '@/features/club/events/event-api'
 import { listKey } from '@/features/club/events/use-club-events'
 import { planApi } from '@/features/club/plan/plan-api'
-import { ApiError } from '@/lib/api-client'
+import { apiClient, ApiError } from '@/lib/api-client'
+import { dashboardSchema } from './dashboard-schema'
 
 const queryOptions = { retry: false, retryOnMount: false, refetchOnMount: (query: { state: { error: unknown } }) => !accessDenied(query.state.error) } as const
 
@@ -18,7 +19,7 @@ export function useClubDashboard(clubId: string, userId: string, context: Access
     queryFn: async ({ signal }) => {
       const list = await clubEvents.list(clubId, signal)
       if (!Array.isArray(list)) throw new Error('Invalid club events response')
-      return list.length
+      return list
     },
   })
   const plan = useQuery({
@@ -32,21 +33,35 @@ export function useClubDashboard(clubId: string, userId: string, context: Access
     },
   })
 
-  const eventCount = canReadEvents && !accessDenied(events.error) ? events.data : undefined
+  const eventList = canReadEvents && !accessDenied(events.error) ? events.data : undefined
+  const eventCount = eventList?.length
+  const details = useQuery({
+    ...queryOptions,
+    queryKey: ['club-dashboard-details', clubId, ...scope],
+    enabled: Boolean(eventCount),
+    queryFn: async ({ signal }) => {
+      const result = dashboardSchema.parse(await apiClient.get<unknown>(
+        '/clubs/' + encodeURIComponent(clubId) + '/dashboard', { signal, timeoutMs: 15000 }))
+      if (result.clubId !== clubId) throw new Error('Invalid dashboard club scope')
+      return result
+    },
+    refetchInterval: query => accessDenied(query.state.error) ? false : 60_000,
+  })
   const effectivePlan = canReadPlan && !accessDenied(plan.error) ? plan.data : undefined
   const canCreate = canReadEvents && context.clubStatus === 'ACTIVE' && !accessDenied(events.error)
   const refresh = async () => {
     await Promise.all([
       canReadEvents && events.refetch({ cancelRefetch: false }),
       canReadPlan && plan.refetch({ cancelRefetch: false }),
+      Boolean(eventCount) && details.refetch({ cancelRefetch: false }),
     ])
   }
 
   return {
-    eventCount, effectivePlan, canCreate, refresh,
+    eventCount, eventList, effectivePlan, canCreate, refresh, details,
     showWelcome: eventCount === 0 && context.initialSetupStatus === 'COMPLETED' && context.clubStatus === 'ACTIVE',
     loading: (canReadEvents && events.isPending) || (canReadPlan && plan.isPending),
-    fetching: events.isFetching || plan.isFetching,
+    fetching: events.isFetching || plan.isFetching || details.isFetching,
     failed: (canReadEvents && events.isError) || (canReadPlan && plan.isError),
   }
 }
