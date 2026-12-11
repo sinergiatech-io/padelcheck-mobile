@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test:event-flyer": "node --test tests/event-flyer.test.cjs",
     "test:play-calendar-refresh": "node --test tests/play-calendar-refresh.test.cjs",
+    "test:player-profile-stats-card": "node --test tests/player-profile-stats-card.test.cjs",
     "test:http": "node scripts/test-http.cjs",
     "test:session": "node scripts/test-session.cjs",
     "test:startup": "node scripts/test-startup.cjs",
