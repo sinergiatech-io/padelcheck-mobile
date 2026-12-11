@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { PlayerPersonIcon } from '@/components/icons/PlayerPersonIcon'
 import { EventIcon, push, s } from './EventShell'
 import { Banner } from './division-ui'
+import { formatPlayerSearchCategory, formatPlayerSearchLabel } from '@/lib/player-search-label'
 import { CreatePlayerForm } from './CreatePlayerForm'
 import {
   useChangeClubEntry, useCreateClubPair, usePairPlayerSearch, useSetEntryPlayerPayment,
@@ -229,7 +230,10 @@ function PlayerSlot({ number, player, excludeId, disabled, select, create }: {
     </View>
     {player ? <View className="h-14 flex-row items-center gap-2 rounded-lg border border-[#b7bc33] bg-[#fafaeb] px-2">
       <View className="h-10 w-10 items-center justify-center rounded-full bg-[#eef0c1]"><EventIcon name="pairPlayer" /></View>
-      <Text numberOfLines={1} className="flex-1 font-inter-600 text-sm text-dark-900">{player.firstName} {player.lastName}</Text>
+      <View className="min-w-0 flex-1">
+        <Text numberOfLines={1} className="font-inter-600 text-sm text-dark-900">{player.firstName} {player.lastName}</Text>
+        {formatPlayerSearchCategory(player) ? <Text numberOfLines={1} className="font-sans text-xs text-[#605e64]">{formatPlayerSearchCategory(player)}</Text> : null}
+      </View>
       <Pressable accessibilityRole="button" accessibilityLabel={'Quitar jugador ' + number} disabled={disabled}
         onPress={() => select(null)} className="h-9 w-9 items-center justify-center"><EventIcon name="modalClose" /></Pressable>
     </View> : <View className="gap-1">
@@ -253,7 +257,7 @@ function PlayerSlot({ number, player, excludeId, disabled, select, create }: {
           onPress={() => { select(item); setQuery(''); Keyboard.dismiss() }} className="min-h-10 flex-row items-center gap-2 p-2">
           <PlayerPersonIcon size={16} />
           <View className="flex-1">
-            <Text className="font-sans text-sm text-dark-900">{item.firstName} {item.lastName}</Text>
+            <Text className="font-sans text-sm text-dark-900">{formatPlayerSearchLabel(item)}</Text>
             {item.city && <Text className="font-sans text-xs text-[#605e64]">{item.city}</Text>}
           </View>
         </Pressable>)}

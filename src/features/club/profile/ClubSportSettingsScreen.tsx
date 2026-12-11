@@ -12,6 +12,7 @@ import { StartupReady } from '@/features/startup/StartupReady'
 import { ClubBottomNav } from '../category-policy/ClubBottomNav'
 import { WEEKDAYS, daySummary, weekSummary, type Weekday } from './club-profile-model'
 import { useSportSettings } from './use-sport-settings'
+import { formatTimeInput } from '@/lib/time-input'
 
 const HOME = '/club/settings'
 const field = { borderWidth: 1, borderColor: '#929195', borderRadius: 8, paddingHorizontal: 16, minHeight: 56, backgroundColor: '#fefefe', color: '#120f18' } as const
@@ -98,15 +99,15 @@ export function ClubSportSettingsScreen() {
                       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
                         <View style={{ flex: 1, gap: 4 }}>
                           <Text style={s.help}>Apertura</Text>
-                          <TextInput value={interval.open} placeholder="09:00" style={field} onChangeText={openTime => {
-                            const intervals = day.value.intervals.map((item, i) => i === index ? { ...item, open: openTime } : item)
+                          <TextInput value={interval.open} placeholder="09:00" keyboardType="number-pad" maxLength={5} style={field} onChangeText={openTime => {
+                            const intervals = day.value.intervals.map((item, i) => i === index ? { ...item, open: formatTimeInput(openTime, item.open) } : item)
                             settings.setDayDraft({ day: day.day, value: { ...day.value, intervals } })
                           }} />
                         </View>
                         <View style={{ flex: 1, gap: 4 }}>
                           <Text style={s.help}>Cierre</Text>
-                          <TextInput value={interval.close} placeholder="24:00" style={field} onChangeText={close => {
-                            const intervals = day.value.intervals.map((item, i) => i === index ? { ...item, close } : item)
+                          <TextInput value={interval.close} placeholder="24:00" keyboardType="number-pad" maxLength={5} style={field} onChangeText={close => {
+                            const intervals = day.value.intervals.map((item, i) => i === index ? { ...item, close: formatTimeInput(close, item.close) } : item)
                             settings.setDayDraft({ day: day.day, value: { ...day.value, intervals } })
                           }} />
                         </View>

@@ -14,6 +14,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test:event-flyer": "node --test tests/event-flyer.test.cjs",
+    "test:time-input": "node --test tests/time-input.test.cjs",
+    "test:player-search-label": "node --test tests/player-search-label.test.cjs",
     "test:play-calendar-refresh": "node --test tests/play-calendar-refresh.test.cjs",
     "test:player-profile-stats-card": "node --test tests/player-profile-stats-card.test.cjs",
     "test:http": "node scripts/test-http.cjs",

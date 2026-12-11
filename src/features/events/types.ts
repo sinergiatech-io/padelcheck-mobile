@@ -26,6 +26,8 @@ export type EnrollablePlayer = {
   id: string
   name: string
   location: string
+  /** «Cab 6ta» / «Dam 6ta» from the player search; empty when unknown. */
+  category?: string
 }
 
 export type Registration = {
