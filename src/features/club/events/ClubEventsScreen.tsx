@@ -33,7 +33,7 @@ import { activeDivisions, initialPlan, resumePlan, type DivisionPlan } from './d
 import { divisionsKey, useDivisions } from './use-divisions'
 
 export function ClubEventsScreen() {
-  const params = useLocalSearchParams<{ eventId?: string; parts?: string[] }>()
+  const params = useLocalSearchParams<{ eventId?: string; parts?: string[]; partido?: string | string[] }>()
   const { user, destination, phase } = useAuth()
   if (phase === 'checking') return <ActivityIndicator accessibilityLabel="Validando sesión" />
   if (phase === 'unverified') return <SessionUnverified />
@@ -45,7 +45,10 @@ export function ClubEventsScreen() {
   const inactive = context.clubStatus === 'INACTIVE'
   if (params.eventId === 'new') return inactive ? <Redirect href="/club/events" /> : <Wizard key={clubId} clubId={clubId} />
   const parts = Array.isArray(params.parts) ? params.parts : params.parts ? [params.parts] : []
-  if (params.eventId) return <EventScreen key={clubId + ':' + params.eventId + ':' + parts.join('/')} clubId={clubId} eventId={params.eventId} parts={parts} inactive={inactive} />
+  const focusedMatch = typeof params.partido === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(params.partido)
+    ? params.partido.toLowerCase() : undefined
+  if (params.eventId) return <EventScreen key={clubId + ':' + params.eventId + ':' + parts.join('/') + ':' + (focusedMatch ?? '')}
+    clubId={clubId} eventId={params.eventId} parts={parts} inactive={inactive} focusedMatch={focusedMatch} />
   return <EventList key={clubId} clubId={clubId} inactive={inactive} />
 }
 
@@ -114,7 +117,9 @@ function divisionRoute(parts: string[]) {
   return { divisionId: parts[1], mode: parts.length === 3 ? 'edit' as const : 'view' as const }
 }
 
-function EventScreen({ clubId, eventId, parts, inactive }: { clubId: string; eventId: string; parts: string[]; inactive: boolean }) {
+function EventScreen({ clubId, eventId, parts, inactive, focusedMatch }: {
+  clubId: string; eventId: string; parts: string[]; inactive: boolean; focusedMatch?: string
+}) {
   const query = useEventDetail(clubId, eventId)
   const refresh = useManualRefresh(useHubRefetch(clubId, eventId))
   const event = query.data
@@ -122,7 +127,8 @@ function EventScreen({ clubId, eventId, parts, inactive }: { clubId: string; eve
   const fixture = parts[0] === 'divisions' && parts[2] === 'matches'
     && (parts.length === 3 || (parts.length === 4 && parts[3] === 'unscheduled'))
   if (event && fixture) return <DivisionFixture key={parts.join('/')} clubId={clubId} event={event}
-    divisionId={parts[1]} initiallyUnscheduled={parts[3] === 'unscheduled'} inactive={inactive} />
+    divisionId={parts[1]} initiallyUnscheduled={parts[3] === 'unscheduled'}
+    focusedMatch={parts[3] ? undefined : focusedMatch} inactive={inactive} />
   const division = divisionRoute(parts)
   if (event && division?.mode === 'view') return <DivisionFixture clubId={clubId} event={event}
     divisionId={division.divisionId} initiallyUnscheduled={false} inactive={inactive} />
