@@ -10,6 +10,9 @@ const divisionPath = (clubId: string, eventId: string, divisionId: string) =>
 const timeoutMs = 15000
 
 export const clubEvents = {
+  /** Re-inherits an INCOMPLETE play calendar from the current club hours (no-op when COMPLETE or CUSTOM). */
+  refreshPlayCalendar: (clubId: string, eventId: string) =>
+    apiClient.post<ClubEventDetail>(eventPath(clubId, eventId) + '/play-calendar/refresh', undefined, { timeoutMs }),
   generate: (clubId: string, eventId: string, schedulingMode: SchedulingMode) =>
     apiClient.post<ClubEventDetail>(eventPath(clubId, eventId) + '/generate', { schedulingMode }, { timeoutMs: 60_000 }),
   fixture: (clubId: string, eventId: string, divisionId: string, signal?: AbortSignal) =>

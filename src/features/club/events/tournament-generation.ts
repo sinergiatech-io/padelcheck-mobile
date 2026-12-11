@@ -1,4 +1,5 @@
 import { errorCode, savedTitle, type Division } from './division-model'
+import type { ClubEventDetail } from './event-model'
 
 export type SchedulingMode = 'AUTO' | 'MANUAL'
 
@@ -42,4 +43,49 @@ export function pairsLabel(division: Division, confirmed: boolean) {
   if (count == null) return null
   if (count === 1) return confirmed ? '1 pareja confirmada' : '1 pareja'
   return count + (confirmed ? ' parejas confirmadas' : ' parejas')
+}
+
+/**
+ * Calendar check shown in «Programación automática» when the modal opens. An INCOMPLETE calendar derived from
+ * the club hours is refreshed first (the club may have completed its hours after creating the event).
+ */
+export type CalendarCheck = 'complete' | 'checking' | 'incomplete' | 'error'
+export type GenerationChoice = { check: CalendarCheck; mode: SchedulingMode | null; picked: boolean }
+type CalendarEvent = Pick<ClubEventDetail, 'playCalendarStatus' | 'playCalendarPreset'>
+
+export const calendarChecking = 'Verificando calendario del club…'
+export const calendarStillIncomplete = 'El calendario sigue incompleto: hay días del evento sin horario configurado en el club.'
+export const customCalendarIncomplete = 'El calendario personalizado todavía no tiene días y horarios cargados.'
+export const calendarCheckFailed = 'No pudimos verificar el calendario.'
+
+/** Only an INCOMPLETE calendar inherited from a preset can be completed from the current club hours. */
+export function needsCalendarRefresh(event: CalendarEvent) {
+  return event.playCalendarStatus === 'INCOMPLETE' && event.playCalendarPreset != null && event.playCalendarPreset !== 'CUSTOM'
+}
+
+export function initialChoice(event: CalendarEvent): GenerationChoice {
+  if (event.playCalendarStatus === 'COMPLETE') return { check: 'complete', mode: 'AUTO', picked: false }
+  if (needsCalendarRefresh(event)) return { check: 'checking', mode: null, picked: false }
+  return { check: 'incomplete', mode: 'MANUAL', picked: false }
+}
+
+/** The user's own pick always wins; otherwise automatic when complete, manual so «Generar» stays usable. */
+export function settleChoice(choice: GenerationChoice, outcome: CalendarEvent | 'error'): GenerationChoice {
+  const check: CalendarCheck = outcome === 'error' ? 'error'
+    : outcome.playCalendarStatus === 'COMPLETE' ? 'complete' : 'incomplete'
+  if (check === 'complete') return { check, mode: choice.picked ? choice.mode : 'AUTO', picked: choice.picked }
+  return { check, mode: 'MANUAL', picked: choice.picked && choice.mode === 'MANUAL' }
+}
+
+export function retryChoice(choice: GenerationChoice): GenerationChoice {
+  return { ...choice, check: 'checking', mode: choice.mode === 'AUTO' ? 'MANUAL' : choice.mode }
+}
+
+export function pickMode(choice: GenerationChoice, mode: SchedulingMode): GenerationChoice {
+  if (mode === 'AUTO' && choice.check !== 'complete') return choice
+  return { ...choice, mode, picked: true }
+}
+
+export function incompleteNote(event: CalendarEvent) {
+  return event.playCalendarPreset === 'CUSTOM' ? customCalendarIncomplete : calendarStillIncomplete
 }

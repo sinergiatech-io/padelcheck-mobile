@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button'
 import type { Division } from './division-model'
 import type { ClubEventDetail } from './event-model'
 import { Copy, s } from './EventShell'
-import { calendarRequired, generationSummary, notEnoughPairs, schedulingOptions } from './tournament-generation'
+import { AutoSchedulingOption } from './AutoSchedulingOption'
+import { generationSummary, incompleteNote, notEnoughPairs, schedulingOptions } from './tournament-generation'
 import { useTournamentGeneration } from './use-tournament-generation'
 
 export function TournamentGenerationDialog({ clubId, event, divisions, close }: {
@@ -12,7 +13,7 @@ export function TournamentGenerationDialog({ clubId, event, divisions, close }: 
 }) {
   const insets = useSafeAreaInsets()
   const summary = generationSummary(divisions)
-  const { mode, select, busy, autoBlocked, error, generate } = useTournamentGeneration(clubId, event, close)
+  const { mode, check, select, retry, busy, autoBlocked, error, generate } = useTournamentGeneration(clubId, event, close)
   const blocked = summary.insufficient || divisions.length === 0 || mode === null || autoBlocked
   const errorMessage = error ?? (summary.insufficient ? notEnoughPairs : null)
   return <Modal visible transparent animationType="fade" onRequestClose={() => { if (!busy) close() }}>
@@ -33,7 +34,9 @@ export function TournamentGenerationDialog({ clubId, event, divisions, close }: 
           </View>
           <View accessibilityRole="radiogroup" accessibilityLabel="Modo de programación" style={styles.choices}>
             <Text className="font-inter-600" style={s.copy}>Modo de programación</Text>
-            {schedulingOptions.map(option => {
+            <AutoSchedulingOption check={check} selected={mode === 'AUTO'} busy={busy} select={() => select('AUTO')}
+              retry={retry} incompleteNote={incompleteNote(event)} />
+            {schedulingOptions.slice(1).map(option => {
               const selected = mode === option.mode
               return <Pressable key={option.mode} accessibilityRole="radio" accessibilityLabel={option.title}
                 accessibilityHint={option.hint} accessibilityState={{ checked: selected, disabled: busy }}
@@ -43,7 +46,6 @@ export function TournamentGenerationDialog({ clubId, event, divisions, close }: 
               </Pressable>
             })}
           </View>
-          {autoBlocked && <Text accessibilityLiveRegion="polite" className="font-sans" style={styles.warning}>{calendarRequired}</Text>}
           <View style={styles.actions}>
             <Button variant="secondary" style={[styles.button, styles.cancel]} disabled={busy} onPress={close}>
               <Text className="font-inter-500" style={[s.copy, s.muted]}>Cancelar</Text>
@@ -75,8 +77,6 @@ const styles = StyleSheet.create({
   circle: { borderRadius: 10, width: 20, height: 20, borderWidth: 1, borderColor: '#929195', alignItems: 'center', justifyContent: 'center' },
   activeCircle: { borderWidth: 2, borderColor: '#838815' },
   dot: { borderRadius: 5, width: 10, height: 10, backgroundColor: '#838815' },
-  warning: { fontSize: 12, lineHeight: 16, color: '#a61414', borderWidth: 1, borderColor: '#ff9090',
-    borderRadius: 8, backgroundColor: '#fde9eb', paddingHorizontal: 12, paddingVertical: 8 },
   actions: { flexDirection: 'row', gap: 14 },
   button: { flex: 1, height: 44, borderRadius: 8 },
   cancel: { borderColor: '#929195' },
