@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, BackHandler, Image, Linking, Pressable, Text, View } from 'react-native'
 import { Redirect, router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router'
@@ -528,7 +529,7 @@ function ClubPlanSession({ auth, destination }: { auth: ReturnType<typeof useAut
       </View>
       {!canView ? <View style={{ padding: 16 }}><Banner tone="error" title="Sin permiso" body="No tenés permiso para consultar el plan de este club." /></View> : <>
         <RefreshableScrollView refreshing={refresh.refreshing || plan.refreshing} onRefresh={refresh.onRefresh} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 16 }} alwaysBounceVertical>
-          {plan.loading && !headline ? <View accessibilityLabel="Cargando plan">{[0, 1, 2, 3].map(item => <View key={item} style={{ height: 72, borderRadius: 12, backgroundColor: '#dfdfdf', marginBottom: 12 }} />)}</View> : null}
+          {plan.loading && !headline ? <Skeleton accessibilityLabel="Cargando plan">{[0, 1, 2, 3].map(item => <View key={item} style={{ height: 72, borderRadius: 12, backgroundColor: '#dfdfdf', marginBottom: 12 }} />)}</Skeleton> : null}
           {plan.forbidden ? <Banner tone="error" title="Sin permiso" body="No tenés permiso para consultar el plan de este club." /> : null}
           {plan.error ? <Banner
             tone="error"
@@ -548,7 +549,9 @@ function ClubPlanSession({ auth, destination }: { auth: ReturnType<typeof useAut
           {plan.loading && headline && !plan.usage ? <View accessibilityLabel="Cargando el uso" style={{ gap: 12 }}>
             <Text className="font-inter-600" style={{ fontSize: 18, lineHeight: 24, color: '#120f18' }}>Uso del club y del torneo</Text>
             <Text className="font-sans" style={{ fontSize: 12, lineHeight: 16, color: '#605e64' }}>Cargando el uso...</Text>
-            {[0, 1, 2].map(item => <View key={item} style={{ height: 64, borderRadius: 12, backgroundColor: '#fefefe' }} />)}
+            <Skeleton style={{ gap: 12 }}>
+              {[0, 1, 2].map(item => <View key={item} style={{ height: 64, borderRadius: 12, backgroundColor: '#fefefe' }} />)}
+            </Skeleton>
           </View> : null}
           {plan.usage ? <>
             <Text className="font-inter-600" style={{ fontSize: 18, lineHeight: 24, color: '#120f18' }}>Uso del club</Text>

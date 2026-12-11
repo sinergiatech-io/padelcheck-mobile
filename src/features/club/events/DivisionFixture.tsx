@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { router } from 'expo-router'
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import Svg, { Path, SvgUri } from 'react-native-svg'
 import { Button } from '@/components/ui/button'
@@ -46,12 +47,12 @@ type MatchCardProps = {
   show: (operation: MatchOperation) => void
 }
 
-export function DivisionFixture({ clubId, event, divisionId, initiallyUnscheduled, inactive }: {
-  clubId: string; event: ClubEventDetail; divisionId: string; initiallyUnscheduled: boolean; inactive: boolean
+export function DivisionFixture({ clubId, event, divisionId, initiallyUnscheduled, focusedMatch, inactive }: {
+  clubId: string; event: ClubEventDetail; divisionId: string; initiallyUnscheduled: boolean; focusedMatch?: string; inactive: boolean
 }) {
   const { user } = useAuth()
   const admin = user?.accessContexts?.some(context => context.activity === 'CLUB' && context.clubId === clubId && context.role === 'CLUB_ADMIN') ?? false
-  const [tab, setTab] = useState<CategoryTab>(initiallyUnscheduled ? 'partidos' : 'inscripciones')
+  const [tab, setTab] = useState<CategoryTab>(initiallyUnscheduled || focusedMatch ? 'partidos' : 'inscripciones')
   const registrations = tab === 'inscripciones'
   const generated = event.status === 'IN_PROGRESS' || event.status === 'FINISHED'
   const data = useClubFixture(clubId, event, divisionId, generated && !registrations)
@@ -76,6 +77,7 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
   const [swapSaved, setSwapSaved] = useState(false)
   const unscheduled = data.matches.filter(match => match.status === 'UNSCHEDULED')
   const visible = onlyUnscheduled && (initiallyUnscheduled || unscheduled.length) ? unscheduled : data.matches
+  const highlightedMatch = focusedMatch ? visible.find(match => match.id === focusedMatch) : undefined
   const rounds = roundsFor(data.matches)
   const layout = tab === 'cuadros' ? bracketLayout(rounds) : null
   const roundsByNumber = new Map(rounds.map(round => [round.number, round.name]))
@@ -96,7 +98,7 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
   else if (knockoutResolved) swapBlocked = 'El cuadro eliminatorio ya tiene parejas asignadas.'
   else if (availableZones.length < 2) swapBlocked = 'Se necesitan dos zonas sin partidos en curso, resultados ni walkovers.'
 
-  return <Shell title={event.name} back={() => replace(base)} refresh={refresh} categoryHeader={<View className="bg-surface">
+  return <Shell title={event.name} back={() => { if (focusedMatch && router.canGoBack()) router.back(); else replace(base) }} refresh={refresh} categoryHeader={<View className="bg-surface">
     {division && <View className="px-2 py-4"><Select value={divisionId} onValueChange={id => {
       if (id !== divisionId) replace(base + '/divisions/' + id + (generated ? '/matches' : ''))
     }}>
@@ -133,7 +135,15 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
             {filter ? 'Sin programar (' + unscheduled.length + ')' : 'Todos (' + data.matches.length + ')'}
           </Button>)}
         </View>}
-        {visible.map(match => <MatchCard key={match.id} match={match} {...card}
+        {highlightedMatch && <View style={styles.agendaFocus}>
+          <Text accessibilityRole="header" className="font-inter-600" style={styles.label}>Partido de la agenda</Text>
+          <MatchCard match={highlightedMatch} {...card}
+            phase={highlightedMatch.zoneId ? 'Fase de grupos · ' + (zonesById.get(highlightedMatch.zoneId) ?? 'Zona')
+              : roundsByNumber.get(highlightedMatch.roundNumber ?? 0)} />
+        </View>}
+        {focusedMatch && !highlightedMatch && !onlyUnscheduled && data.fixture.isSuccess &&
+          <Copy muted>El partido de la agenda ya no está disponible en esta categoría.</Copy>}
+        {visible.filter(match => match.id !== highlightedMatch?.id).map(match => <MatchCard key={match.id} match={match} {...card}
           phase={match.zoneId ? 'Fase de grupos · ' + (zonesById.get(match.zoneId) ?? 'Zona')
             : roundsByNumber.get(match.roundNumber ?? 0)} />)}
         {visible.length === 0 && <View style={styles.list}>
@@ -252,6 +262,7 @@ function MatchCard({ match, phase, compact, open, canWrite, manual, show }: Matc
 }
 
 const styles = StyleSheet.create({
+  agendaFocus: { borderColor: '#a4ad22', borderWidth: 2, borderRadius: 12, padding: 8, gap: 6, backgroundColor: '#f8f8e9' },
   activeText: { color: '#787d10' },
   label: { color: '#120f18', fontSize: 14, lineHeight: 20 },
   subtitle: { color: '#120f18', fontSize: 16, lineHeight: 24 },

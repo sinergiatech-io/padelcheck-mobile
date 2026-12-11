@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Redirect, router, useLocalSearchParams, usePreventRemove, type Href } from 'expo-router'
@@ -129,7 +130,7 @@ export function ClubVenuesScreen() {
       : !state.loading && (state.loaded || !state.error) && !unavailable && editCourt && venue ? <CourtEditor key={court?.id ?? 'new-court'} name={court?.name ?? ''} venue={venue} saving={state.saving} onDirty={dirtyChanged} onCancel={back} onSave={async name => { await model.saveCourt(venue.id, court?.id ?? null, name); saved(`${BASE}/${venue.id}`) }} />
       : <><RefreshableScrollView refreshing={state.refreshing} onRefresh={() => void model.load(true)} contentContainerStyle={{ padding: 16, paddingTop: 20, gap: 12 }}>
         {(state.notice || params.saved === '1') && !state.loading && !state.error && <Notice success>{state.notice ?? 'Los cambios se guardaron correctamente.'}</Notice>}{failure && !confirmation && <Notice error>{failure}</Notice>}
-        {state.loading && <View accessibilityLabel="Cargando sedes">{[0, 1, 2].map(i => <View key={i} style={{ height: 158, marginBottom: 12, borderRadius: 16, backgroundColor: '#dfdfdf' }} />)}</View>}
+        {state.loading && <Skeleton accessibilityLabel="Cargando sedes">{[0, 1, 2].map(i => <View key={i} style={{ height: 158, marginBottom: 12, borderRadius: 16, backgroundColor: '#dfdfdf' }} />)}</Skeleton>}
         {state.error && <><Notice error>No pudimos cargar las sedes.</Notice><Button onPress={() => void model.load()} style={s.button}>Reintentar</Button></>}
         {newVenue && clubStatus !== 'ready' && <><Notice error={clubStatus === 'error'}>{clubStatus === 'error' ? 'No pudimos precargar la ubicación del club.' : 'Cargando ubicación del club…'}</Notice>{clubStatus === 'error' && <Button onPress={() => retry(n => n + 1)} style={s.button}>Reintentar</Button>}</>}
         {unavailable && <Notice error>No encontramos esta sede o cancha.</Notice>}

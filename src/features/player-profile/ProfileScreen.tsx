@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useState } from 'react'
 import { Image, Pressable, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -16,13 +17,21 @@ import { PlayerRanking } from '@/features/ranking/PlayerRanking'
 import { useRefreshControl } from '@/hooks/use-refresh-control'
 import { API_BASE } from '@/lib/constants'
 import { hideProfileOn, resultLabel, usePlayerProfile, useSportingHistory, useTournamentResults } from './profile-api'
-import type { OwnProfile, SportingProfile } from './profile-api'
+import type { OwnProfile, Result, SportingProfile } from './profile-api'
 
 const titleClass = 'font-inter-600 text-[14px] leading-5 text-[#120F18]'
 const secondary = 'font-sans text-[13px] leading-5 text-[#605e64]'
 const calendarDate = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long', timeZone: 'UTC' })
 const month = new Intl.DateTimeFormat('es-AR', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const utcDate = (value: string) => new Date(value + 'T00:00:00Z')
+// Figma 3397:25570: «Campeón» is green; the other results stay olive (#626700 keeps AA contrast on #FAFAEB).
+const resultBadge: Record<Result, string> = {
+  CHAMPION: 'text-[#196E2A]',
+  FINALIST: 'text-[#626700]',
+  SEMIFINAL: 'text-[#626700]',
+  QUARTERFINAL: 'text-[#626700]',
+  UNAVAILABLE: 'text-[#626700]',
+}
 const matchesPlayedIcon = Image.resolveAssetSource(require('@/assets/player-profile/matches-played.svg'))?.uri
 const matchesWonIcon = Image.resolveAssetSource(require('@/assets/player-profile/matches-won.svg'))?.uri
 const cancelIcon = Image.resolveAssetSource(require('@/assets/category-matches/cancel.svg'))?.uri
@@ -68,9 +77,9 @@ export function ProfileError({ onRetry, message = 'No pudimos cargar el perfil.'
 }
 
 export function ProfileSkeleton() {
-  return <View accessibilityLabel="Cargando" className="gap-5">
+  return <Skeleton accessibilityLabel="Cargando" className="gap-5">
     {[155, 40, 130].map(height => <View key={height} style={{ height }} className="rounded-2xl bg-[#e7e7e8]" />)}
-  </View>
+  </Skeleton>
 }
 
 export function ProfileAvatar({ profile, preview, size = 64 }: { profile: SportingProfile; preview?: string; size?: number }) {
@@ -158,20 +167,22 @@ export function PlayerProfileScreen({ playerId }: { playerId?: string }) {
           </View>)}
         </View>
         <PlayerRanking key={data.playerId} playerId={data.playerId} />
-        <View className="flex-row gap-3">
-          {[
-            { label: 'Partidos jugados', count: data.stats.matchesPlayed, icon: matchesPlayedIcon },
-            { label: 'Partidos ganados', count: data.stats.matchesWon, icon: matchesWonIcon },
-          ].map(({ label, count, icon }) => (
-            <View key={label} accessible accessibilityLabel={`${label}: ${count}`}
-              className="min-w-0 flex-1 gap-1 rounded-2xl border border-[#e7e7e8] bg-surface px-[15px] py-[11px]">
-              <View className="flex-row items-center gap-1.5">
-                {icon && <SvgUri uri={icon} width={20} height={20} />}
-                <Text className="shrink font-inter-600 text-2xl leading-8 text-dark-900">{count}</Text>
+        <View testID="global-performance-card" className="gap-3 rounded-2xl bg-dark-900 p-5">
+          <Text accessibilityRole="header" className="font-inter-600 text-[14px] leading-5 text-[#FEFEFE]">Rendimiento global · Histórico</Text>
+          <View className="flex-row gap-6">
+            {[
+              { label: 'Partidos jugados', count: data.stats.matchesPlayed, icon: matchesPlayedIcon },
+              { label: 'Partidos ganados', count: data.stats.matchesWon, icon: matchesWonIcon },
+            ].map(({ label, count, icon }) => (
+              <View key={label} accessible accessibilityLabel={`${label}: ${count}`} className="min-w-0 flex-1 gap-1">
+                <View className="flex-row items-center gap-1.5">
+                  {icon && <SvgUri uri={icon} width={20} height={20} />}
+                  <Text className="shrink font-inter-600 text-[36px] leading-[44px] text-primary-500">{count}</Text>
+                </View>
+                <Text className="font-inter-400 text-xs leading-4 text-[#FEFEFE]">{label}</Text>
               </View>
-              <Text className="font-inter-400 text-xs leading-4 text-[#605e64]">{label}</Text>
-            </View>
-          ))}
+            ))}
+          </View>
         </View>
         <View>
           <View className="flex-row items-center justify-between gap-2">
@@ -193,7 +204,7 @@ export function PlayerProfileScreen({ playerId }: { playerId?: string }) {
               <Text className={titleClass}>{item.tournamentName}</Text>
               <Text className={secondary}>{item.categoryName} · {month.format(utcDate(item.endDate))}</Text>
             </View>
-            <Text className="max-w-[40%] rounded-full bg-[#f8f9e9] px-3 py-1 text-center font-sans text-xs text-[#626700]">{resultLabel[item.result]}</Text>
+            <Text className={'max-w-[40%] rounded-full bg-[#fafaeb] px-2.5 py-1 text-center font-inter-500 text-xs leading-4 ' + resultBadge[item.result]}>{resultLabel[item.result]}</Text>
           </View>)}
         </View>
       </>}

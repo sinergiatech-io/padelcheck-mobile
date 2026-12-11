@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useEffect, useId, useRef, type ComponentRef } from 'react'
 import { Redirect, router } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
@@ -114,9 +115,9 @@ function ClubPlayers({ accountId, clubId, canRead, canAdd, initials }: {
         {flow.pending && !flow.initialError && <>
           <Notice title={flow.name ? `Buscando «${flow.name}»` : 'Cargando jugadores'} style="loading"
             details={flow.name ? 'Consultamos todos los jugadores vinculados al club.' : 'Estamos preparando el listado de tu club.'} />
-          <View accessible={false} className="gap-[12px]">
+          <Skeleton accessible={false} className="gap-[12px]">
             {[1, 2, 3].map(n => <View key={n} className="h-[120px] rounded-xl bg-[#e7e7e8]" />)}
-          </View>
+          </Skeleton>
         </>}
         {flow.initialError && !flow.refreshError && <>
           <Text className={`${label} mb-6`}>{flow.name ? 'Búsqueda sin completar' : 'Jugadores del club'}</Text>

@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { Image, Text, View } from 'react-native'
 import { SvgUri } from 'react-native-svg'
 import { cn } from '@/lib/utils'
@@ -18,12 +19,12 @@ export function EventDetailIcon({ name }: { name: keyof typeof icons }) {
 
 export function EventDetailSkeleton() {
   return (
-    <View accessibilityRole="progressbar" accessibilityLabel="Cargando evento" className="gap-4">
+    <Skeleton accessibilityRole="progressbar" accessibilityLabel="Cargando evento" className="gap-4">
       <View className="h-[287px] rounded-xl bg-[#ddd]" />
       <View className="h-5 w-[166px] rounded bg-[#ddd]" />
       <View className="h-[88px] rounded-xl bg-[#ddd]" />
       <View className="h-[88px] rounded-xl bg-[#ddd]" />
-    </View>
+    </Skeleton>
   )
 }
 
