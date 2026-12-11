@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { router } from 'expo-router'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { ChevronRight, CircleX } from 'lucide-react-native'
@@ -48,10 +49,10 @@ export default function EventsScreen() {
             maxLength={100} editable={!!zone && !permission} onChangeText={setSearch} />
           {permission ? <Text accessibilityRole="alert" className="rounded-2xl bg-surface p-4">{permission}</Text> : (
             <>
-              {loading && <View accessibilityLabel="Cargando eventos" className="gap-4">
+              {loading && <Skeleton accessibilityLabel="Cargando eventos" className="gap-4">
                 <View className="h-[275px] rounded-2xl bg-[#ddd]" />
                 <View className="h-[275px] rounded-2xl bg-[#ddd]" />
-              </View>}
+              </Skeleton>}
               {searching && <ActivityIndicator size="large" color="#b6b5b7" accessibilityLabel="Buscando eventos" />}
               {!zone && !loading && <View className="gap-2 rounded-2xl border border-divider bg-surface p-4">
                 {profile.isError ? (
