@@ -1,7 +1,7 @@
 
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Image, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
+import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { SvgXml } from 'react-native-svg'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
@@ -17,6 +17,7 @@ import { clubXml, googleLabelXml, personXml } from './auth-icons'
 import { Banner, Shell } from './RegisterShell'
 import { SearchPicker } from './SearchPicker'
 import { currentSessionGeneration } from './session-generation'
+import { GoogleEntryStatus } from './GoogleEntryStatus'
 
 const mark = require('../../../assets/auth/google-g.png')
 const publicClient = createApiClient({ baseUrl: API_BASE, getToken: () => null })
@@ -25,7 +26,8 @@ export function GoogleEntry({ intent, returnPath, disabled = false }: {
   intent?: AccessActivity; returnPath?: string | null; disabled?: boolean
 }) {
   const [launching, setLaunching] = useState(false)
-  const [error, setError] = useState(false)
+  const [entryStatus, setEntryStatus] = useState<'opening' | 'network' | 'incomplete'>()
+  const attempt = useRef(0)
   const [openJourney, setOpenJourney] = useState(false)
   const credential = useRef<string | undefined>(undefined)
   const backToReview = useRef<(() => void) | undefined>(undefined)
@@ -38,19 +40,22 @@ export function GoogleEntry({ intent, returnPath, disabled = false }: {
   const open = async () => {
     if (!webClientId || active.current || !available) return
     active.current = true
+    const currentAttempt = ++attempt.current
     setLaunching(true)
-    setError(false)
+    setEntryStatus('opening')
     try {
       const { GoogleOneTapSignIn, isSuccessResponse, isCancelledResponse } = await import('react-native-nitro-google-signin')
       GoogleOneTapSignIn.configure({ webClientId, iosClientId, offlineAccess: false, autoSelectOnSignIn: false })
       if (Platform.OS === 'android') await GoogleOneTapSignIn.checkPlayServices()
       const response = await GoogleOneTapSignIn.presentExplicitSignIn()
-      if (!mounted.current || isCancelledResponse(response)) return
-      if (!isSuccessResponse(response) || !response.data.idToken) throw new Error('Google returned no identity token')
+      if (!mounted.current || currentAttempt !== attempt.current) return
+      if (isCancelledResponse(response)) { setEntryStatus(undefined); return }
+      if (!isSuccessResponse(response) || !response.data.idToken) { setEntryStatus('incomplete'); return }
       credential.current = response.data.idToken
+      setEntryStatus(undefined)
       setOpenJourney(true)
     } catch {
-      if (mounted.current) setError(true)
+      if (mounted.current && currentAttempt === attempt.current) setEntryStatus('network')
     } finally {
       active.current = false
       if (mounted.current) setLaunching(false)
@@ -67,7 +72,7 @@ export function GoogleEntry({ intent, returnPath, disabled = false }: {
         <SvgXml xml={googleLabelXml} width={143} height={14} />
       </>}
     </Pressable>
-    {error && <Banner title="No pudimos abrir Google" detail="Volvé a tocar el botón para reintentar." />}
+    {entryStatus && <Modal visible animationType="none" onRequestClose={() => { attempt.current++; setEntryStatus(undefined) }}><GoogleEntryStatus status={entryStatus} close={() => { attempt.current++; setEntryStatus(undefined) }} retry={() => { setEntryStatus(undefined); void open() }} /></Modal>}
     {openJourney && <Modal visible animationType="none" onRequestClose={() => {
       if (backToReview.current) backToReview.current()
       else setOpenJourney(false)
@@ -76,22 +81,23 @@ export function GoogleEntry({ intent, returnPath, disabled = false }: {
         const token = credential.current
         credential.current = undefined
         return token
-      }} intent={intent} returnPath={returnPath} close={() => setOpenJourney(false)} backToReview={backToReview} />
+      }} intent={intent} returnPath={returnPath} close={() => setOpenJourney(false)} onRetry={() => void open()} backToReview={backToReview} />
     </Modal>}
   </View>
 }
 
 type Action = { label: string; run: () => void }
 
-export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, close, addActivity, backToReview }: {
+export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, close, addActivity, backToReview, onRetry }: {
   takeCredential?: () => string | undefined; emailProof?: string; intent?: AccessActivity; returnPath?: string | null
-  close: () => void; addActivity?: AccessActivity
+  close: () => void; addActivity?: AccessActivity; onRetry?: () => void
   backToReview?: { current: (() => void) | undefined }
 }) {
   const { login, entryPath } = useAuth()
   const [response, setResponse] = useState<GoogleAuthResponse>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
+  const [errorCode, setErrorCode] = useState<string>()
   const [success, setSuccess] = useState<string>()
   const [gender, setGender] = useState<'MALE' | 'FEMALE'>()
   const [category, setCategory] = useState<string>()
@@ -144,6 +150,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     active.current = controller
     setBusy(true)
     setError(undefined)
+    setErrorCode(undefined)
     void invoke(controller.signal).then(async value => {
       if (controller.signal.aborted || generation !== currentSessionGeneration()) return
       resultGeneration.current = generation
@@ -154,6 +161,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     }).catch(reason => {
       if (controller.signal.aborted || generation !== currentSessionGeneration()) return
       const code = reason instanceof ApiError ? reason.code : undefined
+      setErrorCode(code)
       setError(code === 'AUTH_ACCOUNT_BLOCKED' ? 'Tu cuenta está bloqueada.'
         : code === 'AUTH_EMAIL_OWNERSHIP_EXPIRED' ? 'El enlace venció. Volvé al acceso para solicitar otro.'
         : code === 'AUTH_EMAIL_OWNERSHIP_USED' ? 'El enlace ya se usó. Volvé al acceso para continuar.'
@@ -247,8 +255,13 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
       resolve({ action: 'COMPLETE_PLAYER_PROFILE', gender: selectedGender, baseCategoryId: categoryId }) }
   }
 
+  if (takeCredential && error && !response && (!errorCode || errorCode === 'AUTH_GOOGLE_INVALID_TOKEN' || errorCode === 'AUTH_CONTINUATION_INVALID')) {
+    const expired = !!errorCode
+    return <GoogleEntryStatus status={expired ? 'expired' : 'network'} close={expired ? () => { close(); router.replace({ pathname: '/login', params: returnPath ? { returnUrl: returnPath } : {} }) } : close} retry={() => { close(); onRetry?.() }} />
+  }
   return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24 }}>
     <Text accessibilityRole="header" className="font-inter-600 text-2xl text-[#120F18]">{title}</Text>
+    {busy && !continuation && !response && <><View className="mt-5"><Banner tone="info" title="Comprobando tu identidad" detail="Esperá un momento. No hace falta iniciar el acceso otra vez." /></View><View className="min-h-[112px] flex-1 items-center justify-center"><ActivityIndicator accessibilityLabel="Validando acceso" color="#120F18" size="large" /></View></>}
     {detail && <Text className="mt-4 font-sans text-base leading-6 text-[#605E64]">{detail}</Text>}
     {!!error && <View className="mt-4"><Banner title="No pudimos continuar" detail={error} /></View>}
     {reviewProfile && <>
@@ -287,11 +300,11 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
       {catalogError && <Pressable accessibilityRole="button" onPress={() => { setCatalogError(false); setCatalogAttempt(value => value + 1) }}>
         <Text className="py-3 underline">Reintentar la carga de categorías</Text></Pressable>}
     </View>}
-    <View className="mt-auto gap-2 pt-8">
+    {!(busy && !continuation && !response) && <View className="mt-auto gap-2 pt-8">
       {action && <Button loading={busy} disabled={busy} onPress={action.run} className="h-12 rounded-lg"><Text className="font-inter-500">{action.label}</Text></Button>}
       <Button variant="secondary" disabled={!!profile && busy} onPress={profile && showPlayerFields ? () => setShowPlayerFields(false) : close} className="h-12 rounded-lg">
         <Text className="font-inter-500">{profile ? 'Volver' : 'Volver al acceso'}</Text>
       </Button>
-    </View>
+    </View>}
   </ScrollView></Shell>
 }
