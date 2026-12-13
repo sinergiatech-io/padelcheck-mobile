@@ -28,6 +28,7 @@ export interface AuthPrincipal {
   lastName: string
   platformRole: string
   hasLocalPassword?: boolean
+  pendingPlayerProfile?: { gender: 'MALE' | 'FEMALE' | 'OTHER' | null; baseCategoryId: string | null } | null
   hasPlayerProfile: boolean
   playerId: string | null
   clubMemberships: ClubMembershipSummary[]

@@ -83,18 +83,19 @@ export function GoogleEntry({ intent, returnPath, disabled = false }: {
 
 type Action = { label: string; run: () => void }
 
-export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, close, addActivity, backToReview }: {
+export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, close, addActivity, backToReview, pendingPlayerProfile }: {
   takeCredential?: () => string | undefined; emailProof?: string; intent?: AccessActivity; returnPath?: string | null
   close: () => void; addActivity?: AccessActivity
   backToReview?: { current: (() => void) | undefined }
+  pendingPlayerProfile?: { gender: 'MALE' | 'FEMALE' | 'OTHER' | null; baseCategoryId: string | null } | null
 }) {
   const { login, entryPath } = useAuth()
   const [response, setResponse] = useState<GoogleAuthResponse>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [success, setSuccess] = useState<string>()
-  const [gender, setGender] = useState<'MALE' | 'FEMALE'>()
-  const [category, setCategory] = useState<string>()
+  const [gender, setGender] = useState<'MALE' | 'FEMALE' | 'OTHER' | undefined>(pendingPlayerProfile?.gender ?? undefined)
+  const [category, setCategory] = useState<string | undefined>(pendingPlayerProfile?.baseCategoryId ?? undefined)
   const [showPlayerFields, setShowPlayerFields] = useState(false)
   const [categories, setCategories] = useState<Category[]>([])
   const [catalogError, setCatalogError] = useState(false)
@@ -194,7 +195,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [emailProof])
 
-  const needsCatalog = addActivity === 'PLAYER' || !!profile && showPlayerFields && !profile.progress.baseCategoryId
+  const needsCatalog = addActivity === 'PLAYER' && !pendingPlayerProfile?.baseCategoryId || !!profile && showPlayerFields && !profile.progress.baseCategoryId
   const [catalogAttempt, setCatalogAttempt] = useState(0)
   useEffect(() => {
     if (!needsCatalog) return
@@ -273,13 +274,13 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
         <Text className="font-inter-500 text-sm text-[#605E64]">Nombre y apellido</Text>
         <Text className="font-inter-500 text-base text-[#120F18]">{playerName}</Text>
       </View>}
-      {!continuation?.progress.gender && <View className="gap-2">
+      {!continuation?.progress.gender && !pendingPlayerProfile?.gender && <View className="gap-2">
         <Text accessible={false} className="font-inter-500 text-sm leading-5 text-[#120F18]">Sexo <Text className="text-[#EF4444]">*</Text></Text>
         <SearchPicker accessibilityLabel="Sexo, obligatorio" title="Sexo" searchPlaceholder="Buscar" placeholder="Seleccioná tu sexo"
           value={gender} options={[{ id: 'MALE', name: 'Caballeros' }, { id: 'FEMALE', name: 'Damas' }]}
           onSelect={id => { if (id === 'MALE' || id === 'FEMALE') setGender(id) }} disabled={busy} />
       </View>}
-      {!continuation?.progress.baseCategoryId && <View className="gap-2">
+      {!continuation?.progress.baseCategoryId && !pendingPlayerProfile?.baseCategoryId && <View className="gap-2">
         <Text accessible={false} className="font-inter-500 text-sm leading-5 text-[#120F18]">Categoría <Text className="text-[#EF4444]">*</Text></Text>
         <SearchPicker accessibilityLabel="Categoría, obligatorio" title="Categoría" searchPlaceholder="Buscar categoría" placeholder="Seleccioná tu categoría"
           value={category} options={categories} onSelect={setCategory} disabled={busy || !categories.length} />

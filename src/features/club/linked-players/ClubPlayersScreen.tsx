@@ -1,3 +1,4 @@
+import { ClubAccountButton } from '@/features/auth/ClubAccountButton'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useEffect, useId, useRef, type ComponentRef } from 'react'
 import { Redirect, router } from 'expo-router'
@@ -37,16 +38,15 @@ export function ClubPlayersScreen() {
   const canRead = membership?.permissions?.includes('MANAGE_PLAYERS') ?? true
   return <StartupReady>
     <ClubPlayers key={`${user.userId}:${clubId}`} clubId={clubId} accountId={user.userId} canRead={canRead}
-      canAdd={canRead && membership?.role === 'CLUB_ADMIN'} initials={`${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`} />
+      canAdd={canRead && membership?.role === 'CLUB_ADMIN'} />
   </StartupReady>
 }
 
-function ClubPlayers({ accountId, clubId, canRead, canAdd, initials }: {
+function ClubPlayers({ accountId, clubId, canRead, canAdd }: {
   accountId: string
   clubId: string
   canRead: boolean
   canAdd: boolean
-  initials: string
 }) {
   const entry = useId()
   const insets = useSafeAreaInsets()
@@ -89,10 +89,7 @@ function ClubPlayers({ accountId, clubId, canRead, canAdd, initials }: {
     <StatusBar style="light" />
     <View className="h-[44px] flex-row items-center justify-between px-[16px]">
       <Text accessibilityRole="header" className="font-inter-700 text-[20px] leading-[28px] text-white">Jugadores</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Mi cuenta" onPress={() => router.push({ pathname: '/auth-continue', params: { account: '1' } })}
-        className="size-[44px] items-center justify-center">
-        <View className="size-[32px] items-center justify-center rounded-full bg-primary-500"><Text className="font-inter-500 text-[12px] leading-[16px] text-dark-900">{initials}</Text></View>
-      </Pressable>
+      <ClubAccountButton />
     </View>
     <RefreshableScrollView ref={scroller} refreshing={refresh.refreshing} onRefresh={refreshList}
       className="flex-1 bg-[#f4f4f4]" contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 16, justifyContent: emptyClub ? 'center' : 'flex-start' }}

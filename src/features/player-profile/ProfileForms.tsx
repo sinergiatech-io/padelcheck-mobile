@@ -218,18 +218,15 @@ function PasswordFields() {
 
 export function SecurityScreen({ changing = false }: { changing?: boolean }) {
   const { saved } = useLocalSearchParams<{ saved?: string }>()
-  const query = usePlayerProfile()
-  const data = !hideProfileOn(query.error) && query.data && 'email' in query.data ? query.data as OwnProfile : null
+  const { user, destination } = useAuth()
   return <Surface title={changing ? 'Cambiar contraseña' : 'Seguridad'}
-    back={() => router.dismissTo(changing ? '/profile-settings/security' : '/settings')}>
-    {query.isPending && <View className="p-4"><ProfileSkeleton /></View>}
-    {query.isError && <View className="p-4"><ProfileError onRetry={() => { void query.refetch() }} /></View>}
-    {data && (changing && data.hasLocalPassword ? <PasswordFields /> : <View className="gap-3 p-4">
+    back={() => router.dismissTo(changing ? '/profile-settings/security' : destination?.kind === 'club' ? '/dashboard' : '/settings')}>
+    {user && (changing && user.hasLocalPassword ? <PasswordFields /> : <View className="gap-3 p-4">
       {saved === '1' && <Text accessibilityLiveRegion="polite" className="rounded-lg bg-[#f8f9e9] p-3 font-sans text-sm">Contraseña actualizada</Text>}
       <Text accessibilityRole="header" className="font-inter-600 text-xl">Contraseña de PadelCheck</Text>
-      <Text className={copy}>{data.hasLocalPassword ? 'Podés cambiar tu contraseña desde esta cuenta.' : 'Usás Google para ingresar. Podés crear una contraseña con un enlace enviado a tu email.'}</Text>
-      <Button className="h-10 rounded-lg" onPress={() => router.push(data.hasLocalPassword ? '/profile-settings/password' : '/forgot-password')}>
-        {data.hasLocalPassword ? 'Cambiar contraseña' : 'Crear contraseña'}
+      <Text className={copy}>{user.hasLocalPassword ? 'Podés cambiar tu contraseña desde esta cuenta.' : 'Usás Google para ingresar. Podés crear una contraseña con un enlace enviado a tu email.'}</Text>
+      <Button className="h-10 rounded-lg" onPress={() => router.push(user.hasLocalPassword ? '/profile-settings/password' : '/forgot-password')}>
+        {user.hasLocalPassword ? 'Cambiar contraseña' : 'Crear contraseña'}
       </Button>
     </View>)}
   </Surface>

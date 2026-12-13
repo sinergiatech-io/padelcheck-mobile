@@ -169,6 +169,7 @@ export function guardRedirect(
   if (destination.kind === 'player') {
     return isPlayerArea(platform, path) ? null : destinationPath(platform, destination)
   }
+  if (platform === 'native' && /^\/profile-settings\/(?:security|password)$/.test(path)) return null
   const clubRoot = platform === 'web' ? WEB_CLUB_ROOT : NATIVE_CLUB_ROOT
   const clubSettings = path === '/club/settings' || path === '/club/settings/categories'
     || path === '/club/settings/info' || path === '/club/settings/info/preview'
