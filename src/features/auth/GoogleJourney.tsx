@@ -83,13 +83,13 @@ export function GoogleEntry({ intent, returnPath, disabled = false }: {
 
 type Action = { label: string; run: () => void }
 
-export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, close, addActivity, backToReview, pendingPlayerProfile }: {
+export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, close, addActivity, backToReview }: {
   takeCredential?: () => string | undefined; emailProof?: string; intent?: AccessActivity; returnPath?: string | null
   close: () => void; addActivity?: AccessActivity
   backToReview?: { current: (() => void) | undefined }
-  pendingPlayerProfile?: { gender: 'MALE' | 'FEMALE' | 'OTHER' | null; baseCategoryId: string | null } | null
 }) {
-  const { login, entryPath } = useAuth()
+  const { login, entryPath, user } = useAuth()
+  const pendingPlayerProfile = addActivity === 'PLAYER' ? user?.pendingPlayerProfile : undefined
   const [response, setResponse] = useState<GoogleAuthResponse>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()

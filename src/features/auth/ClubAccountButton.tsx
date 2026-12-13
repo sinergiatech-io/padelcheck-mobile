@@ -23,7 +23,7 @@ export function ClubAccountButton({ player = false }: { player?: boolean }) {
       </View>}
     </Pressable>
     <Modal transparent={!activity} visible={open} animationType="slide" onRequestClose={() => { if (activity) setActivity(undefined); else setOpen(false) }}>
-      {activity ? <GoogleJourney pendingPlayerProfile={user?.pendingPlayerProfile} addActivity={activity} close={() => { setActivity(undefined); setOpen(false) }} /> : <View className="flex-1 justify-end bg-black/40" accessibilityViewIsModal>
+      {activity ? <GoogleJourney addActivity={activity} close={() => { setActivity(undefined); setOpen(false) }} /> : <View className="flex-1 justify-end bg-black/40" accessibilityViewIsModal>
         <Pressable className="flex-1" accessibilityRole="button" accessibilityLabel="Cerrar menú" onPress={() => setOpen(false)} />
         <ScrollView bounces={false} style={{ maxHeight: '90%', backgroundColor: '#fefefe', borderTopLeftRadius: 24, borderTopRightRadius: 24 }} contentContainerStyle={{ paddingTop: 12, paddingBottom: Math.max(insets.bottom, 24) }}>
           <View className="h-5 items-center justify-center"><View className="h-1 w-10 rounded bg-[#d1d1d1]" /></View>
