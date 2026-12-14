@@ -261,8 +261,8 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   }
   return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24 }}>
     <Text accessibilityRole="header" className="font-inter-600 text-2xl text-[#120F18]">{title}</Text>
-    {busy && !continuation && !response && <><View className="mt-5"><Banner tone="info" title="Comprobando tu identidad" detail="Esperá un momento. No hace falta iniciar el acceso otra vez." /></View><View className="min-h-[112px] flex-1 items-center justify-center"><ActivityIndicator accessibilityLabel="Validando acceso" color="#120F18" size="large" /></View></>}
     {detail && <Text className="mt-4 font-sans text-base leading-6 text-[#605E64]">{detail}</Text>}
+    {busy && !continuation && !response && <><View className="mt-5"><Banner tone="info" title="Comprobando tu identidad" detail="Esperá un momento. No hace falta iniciar el acceso otra vez." /></View><View className="min-h-[112px] flex-1 items-center justify-center"><ActivityIndicator accessibilityLabel="Validando acceso" color="#120F18" size="large" /></View></>}
     {!!error && <View className="mt-4"><Banner title="No pudimos continuar" detail={error} /></View>}
     {reviewProfile && <>
       <View className="mt-5"><Banner title="Identidad confirmada" detail={profile.progress.emailHint ?? ''} tone="success" /></View>
