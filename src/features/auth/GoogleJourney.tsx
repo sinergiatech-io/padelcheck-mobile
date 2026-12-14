@@ -102,7 +102,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   const [showPlayerFields, setShowPlayerFields] = useState(false)
   const [activityConfirmed, setActivityConfirmed] = useState(false)
   const [existing, setExisting] = useState<AuthPrincipal>()
-  const existingGeneration = useRef<number>()
+  const existingGeneration = useRef<number | undefined>(undefined)
   const { retryValidation } = useAuth()
   const [categories, setCategories] = useState<Category[]>([])
   const [catalogError, setCatalogError] = useState(false)
