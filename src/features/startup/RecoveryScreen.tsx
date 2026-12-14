@@ -1,3 +1,4 @@
+import { HelpScreen } from '@/features/help/HelpScreen'
 import { useEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, findNodeHandle, Image, ScrollView, Text, View } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
@@ -40,6 +41,9 @@ export function RecoveryScreen({ kind = 'technical', failures = 1, busy = false,
     return () => cancelAnimationFrame(frame)
   }, [laidOut, busy, failures])
 
+  const [reporting, setReporting] = useState(false)
+  if (reporting) return <HelpScreen close={() => setReporting(false)} />
+
   return (
     <View testID="startup-recovery" style={{ flex: 1, backgroundColor: '#120F18', paddingTop: insets.top }}
       onLayout={() => { setLaidOut(true); onLayout?.() }}>
@@ -70,6 +74,7 @@ export function RecoveryScreen({ kind = 'technical', failures = 1, busy = false,
             style={{ minHeight: 48, height: 'auto', borderRadius: 8, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: retrying ? '#EEF0C1' : '#C9CF38' }}>
             <Text className="font-inter-500" style={{ color: '#120F18', fontSize: 14, lineHeight: 21 }}>Reintentar</Text>
           </Button>
+          <Button variant="ghost" disabled={busy} onPress={() => setReporting(true)}>Reportar un problema</Button>
           {showExit && <Button testID="startup-exit" className="disabled:opacity-100" disabled={busy} loading={exiting} loadingLabel="Volviendo al acceso" accessibilityLabel="Volver al acceso" onPress={onExit}
             style={{ minHeight: 48, height: 'auto', borderRadius: 8, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: '#E7E7E8' }}>
             <Text className="font-inter-500" style={{ color: '#413F46', fontSize: 14, lineHeight: 21 }}>Volver al acceso</Text>

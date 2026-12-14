@@ -32,6 +32,7 @@ export function ClubAccountButton({ player = false }: { player?: boolean }) {
             <Pressable accessibilityRole="button" className="min-h-[52px] justify-center px-6 py-3" onPress={() => { if (other) { setOpen(false); router.push({ pathname: '/auth-continue', params: { account: '1', origin } }) } else setActivity(player ? 'CLUB' : 'PLAYER') }}><Text className="font-inter-400 text-base text-[#120f18]">{other ? 'Cambiar de perfil' : player ? 'Registrar mi club' : user?.pendingPlayerProfile ? 'Continuar registro de jugador' : 'Crear perfil de jugador'}</Text></Pressable>
             {user?.hasLocalPassword !== undefined && <Pressable accessibilityRole="button" className="min-h-[52px] justify-center px-6 py-3" onPress={() => { setOpen(false); router.push(user.hasLocalPassword ? '/profile-settings/password' : '/forgot-password') }}><Text className="font-inter-400 text-base text-[#120f18]">{user.hasLocalPassword ? 'Cambiar contraseña' : 'Crear contraseña'}</Text></Pressable>}
             <View className="mx-6 h-px bg-[#e8e8e8]" />
+            <Pressable accessibilityRole="button" className="min-h-[52px] justify-center px-6 py-3" onPress={() => { setOpen(false); router.push('/help') }}><Text className="font-inter-400 text-base">Ayuda y soporte</Text></Pressable>
             <Pressable accessibilityRole="button" className="min-h-[52px] justify-center px-6 py-3" onPress={() => { setOpen(false); void logout() }}><Text className="font-inter-400 text-base text-[#d93d3d]">Cerrar sesión</Text></Pressable>
           </View>
         </ScrollView>

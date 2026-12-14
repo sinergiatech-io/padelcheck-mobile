@@ -48,7 +48,16 @@ export function setHttpErrorListener(listener: HttpErrorListener | null): void {
   httpErrorListener = listener
 }
 
-function notifyHttpError(error: ApiError): void {
+let onUnexpected: (() => void) | undefined
+
+/** No response, route parameters or exception data are passed to the support UI. */
+export function listenForUnexpectedFailure(callback: () => void) {
+  onUnexpected = callback
+  return () => { if (onUnexpected === callback) onUnexpected = undefined }
+}
+
+function notifyHttpError(error: ApiError, path: string): void {
+  if (path !== '/support/reports' && (error.status >= 500 || error.kind === 'invalid-response')) onUnexpected?.()
   httpErrorListener?.(error)
 }
 
@@ -90,7 +99,7 @@ export function createApiClient({ baseUrl, getToken, credentials }: ClientConfig
         } catch {
           if (response.ok) {
             const invalid = new ApiError('Invalid JSON response', response.status, raw, 'invalid-response')
-            notifyHttpError(invalid)
+            notifyHttpError(invalid, path)
             throw invalid
           }
           // Preserve malformed error bodies just like text/HTML gateway errors.
@@ -110,7 +119,7 @@ export function createApiClient({ baseUrl, getToken, credentials }: ClientConfig
           const delay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retry) - Date.now()
           if (Number.isFinite(delay)) httpError.retryAfterMs = Math.max(0, delay)
         }
-        notifyHttpError(httpError)
+        notifyHttpError(httpError, path)
         throw httpError
       }
       return payload as T
@@ -126,7 +135,7 @@ export function createApiClient({ baseUrl, getToken, credentials }: ClientConfig
         undefined,
         controller.signal.aborted ? (timedOut ? 'timeout' : 'cancelled') : 'network',
       )
-      notifyHttpError(transport)
+      notifyHttpError(transport, path)
       throw transport
     } finally {
       if (timer !== undefined) clearTimeout(timer)

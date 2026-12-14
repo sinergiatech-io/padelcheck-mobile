@@ -13,6 +13,12 @@ test('a real ready destination resolves immediately, and finish is permanent for
   assert.equal(ready.phase, 'finished')
   for (const type of ['ready','failed','retry']) assert.equal(startupReducer(ready, { type }), ready)
 })
+test('a route crash after startup exposes recovery and allows a fresh attempt', () => {
+  const ready = startupReducer(initialStartupState, { type: 'ready' })
+  const failure = startupReducer(ready, { type: 'crash' })
+  assert.equal(failure.phase, 'failed')
+  assert.equal(startupReducer(failure, { type: 'retry' }).attempt, 1)
+})
 test('a preparation failure is finite and never auto-retries', () => {
   const failed = startupReducer(initialStartupState, { type:'failed' })
   assert.equal(failed.phase, 'failed')
