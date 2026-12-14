@@ -1,3 +1,5 @@
+import { createContext, useContext } from 'react'
+import { InvitationActivationResult, InvitationAccountUnavailable } from './InvitationActivationResult'
 
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
@@ -26,10 +28,11 @@ import { currentSessionGeneration } from './session-generation'
 import { GoogleEntryStatus } from './GoogleEntryStatus'
 
 const mark = require('../../../assets/auth/google-g.png')
+const InvitationRetry = createContext<(() => void) | undefined>(undefined)
 const publicClient = createApiClient({ baseUrl: API_BASE, getToken: () => null })
 
-export function GoogleEntry({ intent, returnPath, disabled = false }: {
-  intent?: AccessActivity; returnPath?: string | null; disabled?: boolean
+export function GoogleEntry({ intent, returnPath, disabled = false, fromInvitation = false }: {
+  intent?: AccessActivity; returnPath?: string | null; disabled?: boolean; fromInvitation?: boolean
 }) {
   const [launching, setLaunching] = useState(false)
   const [entryStatus, setEntryStatus] = useState<'opening' | 'network' | 'incomplete'>()
@@ -68,7 +71,7 @@ export function GoogleEntry({ intent, returnPath, disabled = false }: {
       if (mounted.current) setLaunching(false)
     }
   }
-  return <View className="gap-2">
+  return <InvitationRetry.Provider value={fromInvitation ? () => { setOpenJourney(false); void open() } : undefined}><View className="gap-2">
     <Pressable accessibilityRole="button" accessibilityLabel="Continuar con Google"
       accessibilityState={{ busy: launching, disabled: disabled || launching || !available }}
       disabled={disabled || launching || !available} onPress={() => void open()}
@@ -90,7 +93,7 @@ export function GoogleEntry({ intent, returnPath, disabled = false }: {
         return token
       }} intent={intent} returnPath={returnPath} close={() => setOpenJourney(false)} onRetry={() => void open()} backToReview={backToReview} />
     </Modal>}
-  </View>
+  </View></InvitationRetry.Provider>
 }
 
 type Action = { label: string; run: () => void }
@@ -117,6 +120,8 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   const [categories, setCategories] = useState<Category[]>([])
   const [catalogError, setCatalogError] = useState(false)
   const active = useRef<AbortController | undefined>(undefined)
+  const retryInvitation = useContext(InvitationRetry)
+  const [showActivation, setShowActivation] = useState(false)
   const initialized = useRef(false)
   const resultGeneration = useRef<number | undefined>(undefined)
   const lastEmailProof = useRef<string | undefined>(undefined)
@@ -262,8 +267,15 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
       else if (response) void proceed(response).catch(() => setError('No pudimos guardar tus datos para continuar.'))
     }} />
 
+  if (retryInvitation && busy && !response) return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 32, paddingBottom: 24 }}><Text accessibilityRole="header" className="font-inter-600 text-2xl leading-8">Estamos validando tu acceso…</Text><View className="mt-5"><Banner tone="info" title="Validando tu identidad" detail="Esperá mientras comprobamos tu acceso y tu invitación." /></View></ScrollView></Shell>
+  if (retryInvitation && error && !response && errorCode !== 'AUTH_ACCOUNT_BLOCKED' && errorCode !== 'AUTH_ACCOUNT_UNAVAILABLE') return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 32, paddingBottom: 24 }}><Text accessibilityRole="header" className="font-inter-600 text-2xl leading-8">No pudimos activar tu cuenta</Text><View className="mt-5"><Banner title="Intentá nuevamente" detail={error} /></View><View className="mt-auto gap-2 pt-8"><Button onPress={retryInvitation} className="h-12 rounded-lg">Reintentar</Button><Button variant="secondary" onPress={close} className="h-12 rounded-lg">Volver al acceso</Button></View></ScrollView></Shell>
   let title = success ?? (addActivity === 'PLAYER' ? 'Creá tu perfil de jugador' : addActivity === 'CLUB' ? 'Registrar mi club'
     : busy || takeCredential ? 'Validando tu acceso' : emailProof ? 'Verificando tu email' : 'Enlace no disponible')
+  if ((showActivation || success === 'Cuenta activada') && response?.identityChange === 'ACCOUNT_ACTIVATED') return <InvitationActivationResult onContinue={() => {
+    void proceed(response).catch(() => setError('No pudimos guardar tus datos para continuar.'))
+  }} />
+  if (errorCode === 'AUTH_ACCOUNT_BLOCKED' || errorCode === 'AUTH_ACCOUNT_UNAVAILABLE') return <InvitationAccountUnavailable onClose={close} />
+
   let detail: string | undefined
   let action: Action | undefined
   const addClub = (signal: AbortSignal) => {
@@ -308,7 +320,8 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   if (addActivity === 'PLAYER' && activityConfirmed && gender && category) action = { label: 'Continuar', run: () =>
     run(signal => addAccountActivity({ activity: 'PLAYER', gender, baseCategoryId: category }, signal)) }
   if (success && response) action = { label: 'Continuar', run: () => {
-    void proceed(response).catch(() => setError('No pudimos guardar tus datos para continuar.'))
+    if (response.identityChange === 'ACCOUNT_ACTIVATED') setShowActivation(true)
+    else void proceed(response).catch(() => setError('No pudimos guardar tus datos para continuar.'))
   } }
   else if (emailProof && error && !response) action = { label: 'Reintentar', run: () =>
     run(signal => confirmGoogleEmail(emailProof, signal), 'Email confirmado') }
