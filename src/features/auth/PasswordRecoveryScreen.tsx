@@ -1,3 +1,4 @@
+import { Banner, Shell } from './RegisterShell'
 import { rememberEnrollment, restoredEnrollment } from './tournament-enrollment'
 import { useEffect, useMemo, useRef, useState, type ElementRef } from 'react'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -13,7 +14,6 @@ import { clearRecoveryLink, readRecoveryLink } from './recovery-link'
 import { eyeXml, eyeOnXml } from './auth-icons'
 import { recoveryCourtXml } from './recovery-assets'
 import { successXml } from './register-icons'
-import { Banner, Shell } from './RegisterShell'
 
 export function PasswordRecoveryScreen({ reset = false, purpose = 'recovery' }: { reset?: boolean; purpose?: RecoveryPurpose }) {
   const { attempt } = useLocalSearchParams<{ attempt?: string }>()
@@ -28,8 +28,8 @@ function RecoveryForm({ token, purpose }: { token?: string; purpose: RecoveryPur
   const copy = recoveryCopy(state, purpose)
   const insets = useSafeAreaInsets()
   const [keyboard, setKeyboard] = useState(false)
-  const [showLocal, setShowLocal] = useState(false)
   const [visible, setVisible] = useState<Record<string, boolean>>({})
+  const [showLocal, setShowLocal] = useState(false)
   const heading = useRef<ElementRef<typeof Text>>(null)
   const scroll = useRef<ElementRef<typeof ScrollView>>(null)
   const inputs = useRef<Partial<Record<string, ElementRef<typeof TextInput>>>>({})
@@ -62,13 +62,13 @@ function RecoveryForm({ token, purpose }: { token?: string; purpose: RecoveryPur
   const busyLabel = state.stage === 'request' ? 'Enviando‚Ä¶' : state.stage === 'password' ? 'Guardando‚Ä¶' : state.stage === 'cleanup' ? 'Cerrando sesi√≥n‚Ä¶' : 'Verificando enlace‚Ä¶'
   if (invitation && state.stage === 'password' && !showLocal) return <Shell identity>
     <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 32, paddingBottom: 24 }}>
-      <Text accessibilityRole="header" className="font-inter-600 text-2xl leading-8 text-[#120F18]">Tu perfil ya est· en PadelCheck</Text>
-      <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">Tu club creÛ tu perfil para gestionar tu participaciÛn.</Text>
-      <View className="mt-5"><Banner tone="info" title="Conserv· tu recorrido" detail="Ingres· con Google usando el mismo email de la invitaciÛn para activar tu cuenta." /></View>
-      <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">Si necesitamos verificar tu correo, te enviaremos un enlace. No es obligatorio crear una contraseÒa al activar con Google.</Text>
+      <Text accessibilityRole="header" className="font-inter-600 text-2xl leading-8 text-[#120F18]">Tu perfil ya est√° en PadelCheck</Text>
+      <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">Tu club cre√≥ tu perfil para gestionar tu participaci√≥n.</Text>
+      <View className="mt-5"><Banner tone="info" title="Conserv√° tu recorrido" detail="Ingres√° con Google usando el mismo email de la invitaci√≥n para activar tu cuenta." /></View>
+      <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">Si necesitamos verificar tu correo, te enviaremos un enlace. No es obligatorio crear una contrase√±a al activar con Google.</Text>
       <View className="mt-auto gap-2 pt-8">
         <Button onPress={() => void leave('/login')} className="h-12 rounded-lg">Ir al acceso</Button>
-        <Button variant="secondary" onPress={() => setShowLocal(true)} className="h-12 rounded-lg">Continuar con contraseÒa</Button>
+        <Button variant="secondary" onPress={() => setShowLocal(true)} className="h-12 rounded-lg">Continuar con contrase√±a</Button>
       </View>
     </ScrollView>
   </Shell>

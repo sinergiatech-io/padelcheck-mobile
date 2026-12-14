@@ -1,3 +1,4 @@
+import { InvitationActivationResult, InvitationAccountUnavailable } from './InvitationActivationResult'
 
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
@@ -15,7 +16,6 @@ import {
 } from './api/google'
 import { clubXml, googleLabelXml, personXml } from './auth-icons'
 import { Banner, Shell } from './RegisterShell'
-import { InvitationActivationResult, InvitationAccountUnavailable } from './InvitationActivationResult'
 import { SearchPicker } from './SearchPicker'
 import { currentSessionGeneration } from './session-generation'
 
@@ -95,6 +95,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   const [error, setError] = useState<string>()
   const [errorCode, setErrorCode] = useState<string>()
   const [success, setSuccess] = useState<string>()
+  const [showActivation, setShowActivation] = useState(false)
   const [gender, setGender] = useState<'MALE' | 'FEMALE'>()
   const [category, setCategory] = useState<string>()
   const [showPlayerFields, setShowPlayerFields] = useState(false)
@@ -150,8 +151,8 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     void invoke(controller.signal).then(async value => {
       if (controller.signal.aborted || generation !== currentSessionGeneration()) return
       resultGeneration.current = generation
-      const title = value.identityChange === 'ACCOUNT_ACTIVATED' ? 'Cuenta activada'
-        : label ?? (value.identityChange === 'GOOGLE_LINKED' ? 'Cuenta vinculada' : undefined)
+      const title = label ?? (value.identityChange === 'GOOGLE_LINKED' ? 'Cuenta vinculada'
+        : value.identityChange === 'ACCOUNT_ACTIVATED' ? 'Cuenta activada' : undefined)
       if (title) { setSuccess(title); setResponse(value) }
       else await proceed(value)
     }).catch(reason => {
@@ -213,6 +214,11 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
 
   let title = success ?? (addActivity === 'PLAYER' ? 'Creá tu perfil de jugador' : addActivity === 'CLUB' ? 'Registrar mi club'
     : busy || takeCredential ? 'Validando tu acceso' : emailProof ? 'Verificando tu email' : 'Enlace no disponible')
+  if ((showActivation || success === 'Cuenta activada') && response?.identityChange === 'ACCOUNT_ACTIVATED') return <InvitationActivationResult onContinue={() => {
+    void proceed(response).catch(() => setError('No pudimos guardar tus datos para continuar.'))
+  }} />
+  if (errorCode === 'AUTH_ACCOUNT_BLOCKED' || errorCode === 'AUTH_ACCOUNT_UNAVAILABLE') return <InvitationAccountUnavailable onClose={close} />
+
   let detail: string | undefined
   let action: Action | undefined
   const resolve = (request: Parameters<typeof resolveGoogleContinuation>[1]) => {
@@ -222,7 +228,8 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   if (addActivity === 'PLAYER' && gender && category) action = { label: 'Continuar', run: () =>
     run(signal => addAccountActivity({ activity: 'PLAYER', gender, baseCategoryId: category }, signal)) }
   if (success && response) action = { label: 'Continuar', run: () => {
-    void proceed(response).catch(() => setError('No pudimos guardar tus datos para continuar.'))
+    if (response.identityChange === 'ACCOUNT_ACTIVATED') setShowActivation(true)
+    else void proceed(response).catch(() => setError('No pudimos guardar tus datos para continuar.'))
   } }
   else if (emailProof && error && !response) action = { label: 'Reintentar', run: () =>
     run(signal => confirmGoogleEmail(emailProof, signal), 'Email confirmado') }
@@ -250,11 +257,6 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     if (selectedGender && categoryId) action = { label: 'Continuar', run: () =>
       resolve({ action: 'COMPLETE_PLAYER_PROFILE', gender: selectedGender, baseCategoryId: categoryId }) }
   }
-
-  if (success && response?.identityChange === 'ACCOUNT_ACTIVATED') return <InvitationActivationResult onContinue={() => {
-    void proceed(response).catch(() => setError('No pudimos guardar tus datos para continuar.'))
-  }} />
-  if (errorCode === 'AUTH_ACCOUNT_BLOCKED' || errorCode === 'AUTH_ACCOUNT_UNAVAILABLE') return <InvitationAccountUnavailable onClose={close} />
 
   return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24 }}>
     <Text accessibilityRole="header" className="font-inter-600 text-2xl text-[#120F18]">{title}</Text>
