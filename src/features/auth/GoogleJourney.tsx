@@ -15,6 +15,7 @@ import {
 } from './api/google'
 import { clubXml, googleLabelXml, personXml } from './auth-icons'
 import { Banner, Shell } from './RegisterShell'
+import { InvitationActivationResult, InvitationAccountUnavailable } from './InvitationActivationResult'
 import { SearchPicker } from './SearchPicker'
 import { currentSessionGeneration } from './session-generation'
 
@@ -92,6 +93,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   const [response, setResponse] = useState<GoogleAuthResponse>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
+  const [errorCode, setErrorCode] = useState<string>()
   const [success, setSuccess] = useState<string>()
   const [gender, setGender] = useState<'MALE' | 'FEMALE'>()
   const [category, setCategory] = useState<string>()
@@ -144,16 +146,18 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     active.current = controller
     setBusy(true)
     setError(undefined)
+    setErrorCode(undefined)
     void invoke(controller.signal).then(async value => {
       if (controller.signal.aborted || generation !== currentSessionGeneration()) return
       resultGeneration.current = generation
-      const title = label ?? (value.identityChange === 'GOOGLE_LINKED' ? 'Cuenta vinculada'
-        : value.identityChange === 'ACCOUNT_ACTIVATED' ? 'Cuenta activada' : undefined)
+      const title = value.identityChange === 'ACCOUNT_ACTIVATED' ? 'Cuenta activada'
+        : label ?? (value.identityChange === 'GOOGLE_LINKED' ? 'Cuenta vinculada' : undefined)
       if (title) { setSuccess(title); setResponse(value) }
       else await proceed(value)
     }).catch(reason => {
       if (controller.signal.aborted || generation !== currentSessionGeneration()) return
       const code = reason instanceof ApiError ? reason.code : undefined
+      setErrorCode(code)
       setError(code === 'AUTH_ACCOUNT_BLOCKED' ? 'Tu cuenta está bloqueada.'
         : code === 'AUTH_EMAIL_OWNERSHIP_EXPIRED' ? 'El enlace venció. Volvé al acceso para solicitar otro.'
         : code === 'AUTH_EMAIL_OWNERSHIP_USED' ? 'El enlace ya se usó. Volvé al acceso para continuar.'
@@ -246,6 +250,11 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     if (selectedGender && categoryId) action = { label: 'Continuar', run: () =>
       resolve({ action: 'COMPLETE_PLAYER_PROFILE', gender: selectedGender, baseCategoryId: categoryId }) }
   }
+
+  if (success && response?.identityChange === 'ACCOUNT_ACTIVATED') return <InvitationActivationResult onContinue={() => {
+    void proceed(response).catch(() => setError('No pudimos guardar tus datos para continuar.'))
+  }} />
+  if (errorCode === 'AUTH_ACCOUNT_BLOCKED' || errorCode === 'AUTH_ACCOUNT_UNAVAILABLE') return <InvitationAccountUnavailable onClose={close} />
 
   return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24 }}>
     <Text accessibilityRole="header" className="font-inter-600 text-2xl text-[#120F18]">{title}</Text>
