@@ -48,6 +48,13 @@ interface AuthContextValue extends AuthState {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+// An incomplete player can be resumed from the club account menu, but is not a selectable activity.
+function usableContexts(user: AuthPrincipal) {
+  const contexts = user.accessContexts
+  return user.pendingPlayerProfile && Array.isArray(contexts) && contexts.some(context => context.activity === 'CLUB')
+    ? contexts.filter(context => context.activity !== 'PLAYER') : contexts
+}
+
 function preferredKey(userId: string) { return 'padelcheck.activity.' + userId }
 
 function readPreferred(userId: string) {
@@ -245,7 +252,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const preferredFor = useCallback((userId: string) =>
     preferred?.userId === userId ? preferred.key : readPreferred(userId), [preferred])
   const entryPath = useCallback((user: AuthPrincipal, requested?: string | null) => {
-    const entry = accountEntry('native', user.accessContexts, requested, preferredFor(user.userId))
+    const entry = accountEntry('native', usableContexts(user), requested, preferredFor(user.userId))
     if (entry.choice) {
       writePreferred(user.userId, entry.choice.key)
       setPreferred({ userId: user.userId, key: entry.choice.key })
@@ -254,14 +261,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [preferredFor])
   const chooseContext = useCallback((key: string) => {
     const user = stateRef.current.phase === 'ready' ? stateRef.current.user : null
-    if (!user || !accessChoices(user.accessContexts).some(item => item.key === key)) return false
+    if (!user || !accessChoices(usableContexts(user)).some(item => item.key === key)) return false
     writePreferred(user.userId, key)
     setPreferred({ userId: user.userId, key })
     return true
   }, [])
   const user = state.phase === 'ready' ? state.user : null
-  const chosen = user ? accessChoices(user.accessContexts).find(item => item.key === preferredFor(user.userId)) : undefined
-  const destination = user ? chosen?.destination ?? resolveAccessDestination(user.accessContexts) : null
+  const chosen = user ? accessChoices(usableContexts(user)).find(item => item.key === preferredFor(user.userId)) : undefined
+  const destination = user ? chosen?.destination ?? resolveAccessDestination(usableContexts(user)) : null
 
   const value = useMemo<AuthContextValue>(() => ({
     ...state,

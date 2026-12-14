@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Image, Pressable, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { ChevronDown, EllipsisVertical, Mail, Pencil, Phone } from 'lucide-react-native'
+import { ChevronDown, Mail, Pencil, Phone } from 'lucide-react-native'
 import { SvgUri } from 'react-native-svg'
 import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
 import {
@@ -13,6 +13,7 @@ import {
 import { RefreshableScrollView } from '@/components/ui/refreshable-scroll-view'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
+import { ClubAccountButton } from '@/features/auth/ClubAccountButton'
 import { PlayerRanking } from '@/features/ranking/PlayerRanking'
 import { useRefreshControl } from '@/hooks/use-refresh-control'
 import { API_BASE } from '@/lib/constants'
@@ -99,12 +100,10 @@ export function ProfileAvatar({ profile, preview, size = 64 }: { profile: Sporti
 }
 
 export function PlayerProfileScreen({ playerId }: { playerId?: string }) {
-  const { logout } = useAuth()
   const { saved } = useLocalSearchParams<{ saved?: string }>()
   const query = usePlayerProfile(playerId)
   const { refreshing, onRefresh } = useRefreshControl(async () => { await query.refetch({ cancelRefetch: false }) })
   const [showCategories, setCategories] = useState(false)
-  const [showOptions, setOptions] = useState(false)
   const own = !playerId
   const data = hideProfileOn(query.error) ? undefined : query.data
   const contact = data && 'email' in data ? data as OwnProfile : undefined
@@ -114,14 +113,8 @@ export function PlayerProfileScreen({ playerId }: { playerId?: string }) {
       if (router.canGoBack()) router.back()
       else router.replace('/players')
     }}>
-      {own && <Pressable accessibilityRole="button" accessibilityLabel="Opciones del perfil"
-        accessibilityState={{ expanded: showOptions }} className="h-11 w-11 items-center justify-center"
-        onPress={() => setOptions(!showOptions)}><EllipsisVertical size={20} color="#FFFFFF" /></Pressable>}
+      {own && <ClubAccountButton player />}
     </ProfileHeader>
-    {showOptions && <View className="absolute right-4 top-24 z-10 rounded-lg border border-[#e7e7e8] bg-white p-1">
-      <Button variant="ghost" onPress={() => { setOptions(false); router.push('/profile-settings/security') }}>Seguridad</Button>
-      <Button variant="ghost" onPress={() => { setOptions(false); void logout() }}>Cerrar sesión</Button>
-    </View>}
     <RefreshableScrollView className="flex-1" alwaysBounceVertical refreshing={refreshing} onRefresh={onRefresh}
       contentContainerStyle={{ padding: 16, paddingTop: 20, gap: 16, flexGrow: 1 }}>
       {saved === '1' && <Text accessibilityLiveRegion="polite" className="rounded-lg bg-[#f8f9e9] p-3 font-sans text-sm">Perfil actualizado</Text>}

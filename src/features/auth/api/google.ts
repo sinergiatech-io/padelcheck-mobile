@@ -4,7 +4,7 @@ import { createApiClient } from '@/lib/http-client'
 import type { AuthPrincipal } from '@/types/auth'
 
 export type AccessActivity = 'PLAYER' | 'CLUB'
-type Gender = 'MALE' | 'FEMALE'
+type Gender = 'MALE' | 'FEMALE' | 'OTHER'
 
 type ContinuationRequest =
   | { action: 'SEND_EMAIL_OWNERSHIP' | 'LINK_GOOGLE_ACCOUNT' }
