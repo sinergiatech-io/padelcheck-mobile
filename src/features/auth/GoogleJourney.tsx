@@ -3,6 +3,8 @@ import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Image, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { SvgXml } from 'react-native-svg'
+import { GoogleIdentityScreen } from './GoogleIdentityScreen'
+import { googleRestartPath, rememberGoogleRestart } from './google-restart'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
 import { API_BASE } from '@/lib/constants'
@@ -15,7 +17,6 @@ import {
 } from './api/google'
 import { clubXml, googleLabelXml, personXml } from './auth-icons'
 import { Banner, Shell } from './RegisterShell'
-import { GoogleIdentityScreen } from './GoogleIdentityScreen'
 import { SearchPicker } from './SearchPicker'
 import { currentSessionGeneration } from './session-generation'
 
@@ -48,6 +49,7 @@ export function GoogleEntry({ intent, returnPath, disabled = false }: {
       const response = await GoogleOneTapSignIn.presentExplicitSignIn()
       if (!mounted.current || isCancelledResponse(response)) return
       if (!isSuccessResponse(response) || !response.data.idToken) throw new Error('Google returned no identity token')
+      await rememberGoogleRestart(intent, returnPath)
       credential.current = response.data.idToken
       setOpenJourney(true)
     } catch {
@@ -94,8 +96,6 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [errorCode, setErrorCode] = useState<string>()
-  const [operation, setOperation] = useState<'link' | 'send' | 'verify'>()
-  const retry = useRef<(() => void) | undefined>(undefined)
   const [success, setSuccess] = useState<string>()
   const [gender, setGender] = useState<'MALE' | 'FEMALE'>()
   const [category, setCategory] = useState<string>()
@@ -106,6 +106,8 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   const initialized = useRef(false)
   const resultGeneration = useRef<number | undefined>(undefined)
   const lastEmailProof = useRef<string | undefined>(undefined)
+  const [operation, setOperation] = useState<'link' | 'send' | 'verify'>()
+  const retry = useRef<(() => void) | undefined>(undefined)
   const continuation = !success && response?.outcome === 'CONTINUATION' ? response.continuation : undefined
   const profile = continuation?.purpose === 'COMPLETE_PLAYER_PROFILE' ? continuation : undefined
   const reviewProfile = !!profile && !showPlayerFields
@@ -215,6 +217,34 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     return () => controller.abort()
   }, [needsCatalog, catalogAttempt])
 
+  const resolveIdentity = (request: Parameters<typeof resolveGoogleContinuation>[1]) => {
+    if (continuation) run(signal => resolveGoogleContinuation(continuation.token, request, signal), undefined, request.action === 'LINK_GOOGLE_ACCOUNT' ? 'link' : request.action === 'SEND_EMAIL_OWNERSHIP' ? 'send' : undefined)
+  }
+  const identityStatus = emailProof !== undefined && !emailProof ? 'verifyInvalid'
+    : errorCode === 'AUTH_LINK_EMAIL_MISMATCH' ? 'different'
+    : operation === 'verify' && error ? errorCode === 'AUTH_EMAIL_OWNERSHIP_EXPIRED' ? 'verifyExpired'
+      : errorCode === 'AUTH_EMAIL_OWNERSHIP_USED' ? 'verifyUsed'
+      : errorCode === 'AUTH_EMAIL_OWNERSHIP_INVALID' ? 'verifyInvalid' : 'verifyTransient'
+    : operation === 'verify' && busy ? 'verifyProgress'
+    : operation === 'verify' && success ? 'verifySuccess'
+    : operation === 'link' && busy ? 'linking'
+    : operation === 'link' && error ? errorCode === 'AUTH_CONTINUATION_INVALID' ? 'verifyExpired' : 'linkerror'
+    : success === 'Cuenta vinculada' ? 'linked'
+    : operation === 'send' && busy ? 'verifySending'
+    : operation === 'send' && error ? errorCode === 'AUTH_CONTINUATION_INVALID' ? 'verifyExpired' : 'verifyError'
+    : continuation?.purpose === 'LINK_GOOGLE_ACCOUNT' ? 'link'
+    : continuation?.purpose === 'EMAIL_VERIFICATION_REQUIRED' ? continuation.progress.allowedActions.includes('CONFIRM_EMAIL_OWNERSHIP') ? 'verifyWait' : 'external'
+    : undefined
+  if (identityStatus) return <GoogleIdentityScreen status={identityStatus} email={continuation?.progress.emailHint}
+    onClose={close} onPrimary={() => {
+      if (identityStatus === 'link') resolveIdentity({ action: 'LINK_GOOGLE_ACCOUNT' })
+      else if (identityStatus === 'external' || identityStatus === 'verifyWait') resolveIdentity({ action: 'SEND_EMAIL_OWNERSHIP' })
+      else if (identityStatus === 'linkerror' || identityStatus === 'verifyError' || identityStatus === 'verifyTransient') retry.current?.()
+      else if (identityStatus === 'verifyInvalid' || identityStatus === 'verifyExpired') void googleRestartPath().then(path => { close(); router.replace(path) })
+      else if (response && identityStatus === 'verifySuccess' && response.identityChange === 'ACCOUNT_ACTIVATED') { setOperation(undefined); setSuccess('Cuenta activada') }
+      else if (response) void proceed(response).catch(() => setError('No pudimos guardar tus datos para continuar.'))
+    }} />
+
   let title = success ?? (addActivity === 'PLAYER' ? 'Creá tu perfil de jugador' : addActivity === 'CLUB' ? 'Registrar mi club'
     : busy || takeCredential ? 'Validando tu acceso' : emailProof ? 'Verificando tu email' : 'Enlace no disponible')
   let detail: string | undefined
@@ -254,31 +284,6 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     if (selectedGender && categoryId) action = { label: 'Continuar', run: () =>
       resolve({ action: 'COMPLETE_PLAYER_PROFILE', gender: selectedGender, baseCategoryId: categoryId }) }
   }
-
-  const identityStatus = emailProof !== undefined && !emailProof ? 'verifyInvalid'
-    : errorCode === 'AUTH_LINK_EMAIL_MISMATCH' ? 'different'
-    : operation === 'verify' && error ? errorCode === 'AUTH_EMAIL_OWNERSHIP_EXPIRED' ? 'verifyExpired'
-      : errorCode === 'AUTH_EMAIL_OWNERSHIP_USED' ? 'verifyUsed'
-      : errorCode === 'AUTH_EMAIL_OWNERSHIP_INVALID' ? 'verifyInvalid' : 'verifyTransient'
-    : operation === 'verify' && busy ? 'verifyProgress'
-    : operation === 'verify' && success ? 'verifySuccess'
-    : operation === 'link' && busy ? 'linking'
-    : operation === 'link' && error ? errorCode === 'AUTH_CONTINUATION_INVALID' ? 'verifyExpired' : 'linkerror'
-    : success === 'Cuenta vinculada' ? 'linked'
-    : operation === 'send' && busy ? 'verifySending'
-    : operation === 'send' && error ? errorCode === 'AUTH_CONTINUATION_INVALID' ? 'verifyExpired' : 'verifyError'
-    : continuation?.purpose === 'LINK_GOOGLE_ACCOUNT' ? 'link'
-    : continuation?.purpose === 'EMAIL_VERIFICATION_REQUIRED' ? continuation.progress.allowedActions.includes('CONFIRM_EMAIL_OWNERSHIP') ? 'verifyWait' : 'external'
-    : undefined
-  if (identityStatus) return <GoogleIdentityScreen status={identityStatus} email={continuation?.progress.emailHint}
-    onClose={close} onPrimary={() => {
-      if (identityStatus === 'link') resolve({ action: 'LINK_GOOGLE_ACCOUNT' })
-      else if (identityStatus === 'external' || identityStatus === 'verifyWait') resolve({ action: 'SEND_EMAIL_OWNERSHIP' })
-      else if (identityStatus === 'linkerror' || identityStatus === 'verifyError' || identityStatus === 'verifyTransient') retry.current?.()
-      else if (identityStatus === 'verifyInvalid' || identityStatus === 'verifyExpired') close()
-      else if (response && identityStatus === 'verifySuccess' && response.identityChange === 'ACCOUNT_ACTIVATED') { setOperation(undefined); setSuccess('Cuenta activada') }
-      else if (response) void proceed(response).catch(() => setError('No pudimos guardar tus datos para continuar.'))
-    }} />
 
   return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24 }}>
     <Text accessibilityRole="header" className="font-inter-600 text-2xl text-[#120F18]">{title}</Text>
