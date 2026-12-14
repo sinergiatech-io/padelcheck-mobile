@@ -296,7 +296,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   }
 
   return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24 }}>
-    <Text accessibilityRole="header" className="font-inter-600 text-2xl text-[#120F18]">{title}</Text>
+    <Text accessibilityRole="header" className={continuation?.purpose === 'SELECT_ACTIVITY' ? 'font-inter-600 text-[28px] leading-8 text-[#120F18]' : 'font-inter-600 text-2xl text-[#120F18]'}>{title}</Text>
     {detail && <Text className="mt-4 font-sans text-base leading-6 text-[#605E64]">{detail}</Text>}
     {!!error && <View className="mt-4"><Banner title="No pudimos continuar" detail={error} /></View>}
     {continuation?.purpose === 'COMPLETE_CLUB_ONBOARDING' && <>
@@ -318,6 +318,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
           className="min-h-[120px] flex-row items-center gap-3 rounded-lg border border-[#E7E7E8] bg-white p-4">
           <View className="h-12 w-12 items-center justify-center rounded-full bg-[#EEF0C1]"><SvgXml xml={item.icon} width={24} height={24} /></View>
           <View className="flex-1 gap-1"><Text className="font-inter-600 text-base">{item.title}</Text><Text className="font-sans text-sm text-[#605E64]">{item.copy}</Text></View>
+          <SvgXml xml={'<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 10h13M10 4l6 6-6 6" stroke="#929196" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'} width={20} height={20} />
         </Pressable>)}
     </View>}
     {(profile && showPlayerFields || addActivity === 'PLAYER') && <View className="mt-6 gap-4">
@@ -341,7 +342,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     </View>}
     <View className="mt-auto gap-2 pt-8">
       {action && <Button loading={busy} disabled={busy} onPress={action.run} className="h-12 rounded-lg"><Text className="font-inter-500">{action.label}</Text></Button>}
-      <Button variant="secondary" disabled={!!profile && busy} onPress={profile && showPlayerFields ? () => setShowPlayerFields(false) : close} className="h-12 rounded-lg">
+      <Button variant={continuation?.purpose === 'SELECT_ACTIVITY' ? 'ghost' : 'secondary'} disabled={!!profile && busy} onPress={profile && showPlayerFields ? () => setShowPlayerFields(false) : close} className="h-12 rounded-lg">
         <Text className="font-inter-500">{profile ? 'Volver' : 'Volver al acceso'}</Text>
       </Button>
     </View>
