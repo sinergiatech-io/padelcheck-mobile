@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar'
 import { vars } from 'nativewind'
 import { useAuth } from '@/context/AuthContext'
 import { StartupContext } from './StartupContext'
+import { ReportNotice } from '@/features/help/ReportNotice'
 import { RecoveryScreen } from './RecoveryScreen'
 import { initialStartupState, STARTUP_TIMEOUT_MS, startupReducer } from './startup-state'
 
@@ -100,8 +101,9 @@ export function StartupProvider({ children, fontsReady, fontsLoaded }: { childre
       <View style={[{ flex: 1, backgroundColor: '#120F18' }, fontVariables]}>
         <View style={{ flex: 1 }} pointerEvents={finished ? 'auto' : 'none'}
           accessibilityElementsHidden={!finished} importantForAccessibility={finished ? 'auto' : 'no-hide-descendants'}>
-          <RouteBoundary attempt={state.attempt} onError={fail}>{children}</RouteBoundary>
+          <RouteBoundary attempt={state.attempt} onError={() => dispatch({ type: 'crash' })}>{children}</RouteBoundary>
         </View>
+        {finished && <ReportNotice />}
         {!finished && <View style={{ position: 'absolute', inset: 0, backgroundColor: '#120F18' }}>
           <StatusBar style="light" />
           {recovery ? <RecoveryScreen failures={state.failures} busy={state.phase === 'retrying' || exiting} exiting={exiting} exitFailed={exitFailed}
