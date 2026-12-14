@@ -49,9 +49,9 @@ export function GoogleEntry({ intent, returnPath, disabled = false }: {
       const response = await GoogleOneTapSignIn.presentExplicitSignIn()
       if (!mounted.current || isCancelledResponse(response)) return
       if (!isSuccessResponse(response) || !response.data.idToken) throw new Error('Google returned no identity token')
-      await rememberGoogleRestart(intent, returnPath)
       credential.current = response.data.idToken
       setOpenJourney(true)
+      void rememberGoogleRestart(intent, returnPath)
     } catch {
       if (mounted.current) setError(true)
     } finally {
@@ -220,7 +220,8 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   const resolveIdentity = (request: Parameters<typeof resolveGoogleContinuation>[1]) => {
     if (continuation) run(signal => resolveGoogleContinuation(continuation.token, request, signal), undefined, request.action === 'LINK_GOOGLE_ACCOUNT' ? 'link' : request.action === 'SEND_EMAIL_OWNERSHIP' ? 'send' : undefined)
   }
-  const identityStatus = emailProof !== undefined && !emailProof ? 'verifyInvalid'
+  const identityStatus = errorCode === 'AUTH_ACCOUNT_BLOCKED' || errorCode === 'AUTH_ACCOUNT_UNAVAILABLE' ? undefined
+    : emailProof !== undefined && !emailProof ? 'verifyInvalid'
     : errorCode === 'AUTH_LINK_EMAIL_MISMATCH' ? 'different'
     : operation === 'verify' && error ? errorCode === 'AUTH_EMAIL_OWNERSHIP_EXPIRED' ? 'verifyExpired'
       : errorCode === 'AUTH_EMAIL_OWNERSHIP_USED' ? 'verifyUsed'
