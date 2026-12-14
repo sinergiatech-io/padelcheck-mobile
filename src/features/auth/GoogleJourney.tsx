@@ -102,6 +102,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   const [showPlayerFields, setShowPlayerFields] = useState(false)
   const [activityConfirmed, setActivityConfirmed] = useState(false)
   const [existing, setExisting] = useState<AuthPrincipal>()
+  const existingGeneration = useRef<number>()
   const { retryValidation } = useAuth()
   const [categories, setCategories] = useState<Category[]>([])
   const [catalogError, setCatalogError] = useState(false)
@@ -162,8 +163,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     }).catch(reason => {
       if (controller.signal.aborted || generation !== currentSessionGeneration()) return
       const code = reason instanceof ApiError ? reason.code : undefined
-      setError(code === 'AUTH_ACTIVITY_CONFLICT' ? 'Esta actividad o identidad ya está vinculada.'
-        : code === 'AUTH_ACCOUNT_BLOCKED' ? 'Tu cuenta está bloqueada.'
+      setError(code === 'AUTH_ACCOUNT_BLOCKED' ? 'Tu cuenta está bloqueada.'
         : code === 'AUTH_EMAIL_OWNERSHIP_EXPIRED' ? 'El enlace venció. Volvé al acceso para solicitar otro.'
         : code === 'AUTH_EMAIL_OWNERSHIP_USED' ? 'El enlace ya se usó. Volvé al acceso para continuar.'
         : code === 'AUTH_EMAIL_OWNERSHIP_INVALID' ? 'El enlace de verificación no es válido.'
@@ -203,10 +203,10 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [emailProof])
 
-  const needsCatalog = addActivity === 'PLAYER' && activityConfirmed || !!profile && showPlayerFields && !profile.progress.baseCategoryId
+  const needsCatalog = addActivity === 'PLAYER' || !!profile && showPlayerFields && !profile.progress.baseCategoryId
   const [catalogAttempt, setCatalogAttempt] = useState(0)
   useEffect(() => {
-    if (!needsCatalog) return
+    if (!needsCatalog || addActivity === 'PLAYER' && !activityConfirmed && !profile) return
     const controller = new AbortController()
     void publicClient.get<unknown>('/categories', { signal: controller.signal }).then(value => {
       const items = parseCatalog(value)
@@ -214,26 +214,42 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
       if (!controller.signal.aborted) setCategories(items)
     }).catch(() => { if (!controller.signal.aborted) setCatalogError(true) })
     return () => controller.abort()
-  }, [needsCatalog, catalogAttempt])
+  }, [needsCatalog, catalogAttempt, addActivity, activityConfirmed, profile])
 
   let title = success ?? (addActivity === 'PLAYER' ? 'Creá tu perfil de jugador' : addActivity === 'CLUB' ? 'Registrar mi club'
     : busy || takeCredential ? 'Validando tu acceso' : emailProof ? 'Verificando tu email' : 'Enlace no disponible')
   let detail: string | undefined
   let action: Action | undefined
-  const addClub = (signal: AbortSignal) => addAccountActivity({ activity: 'CLUB' }, signal).catch(async reason => {
+  const addClub = (signal: AbortSignal) => {
+    const generation = currentSessionGeneration()
+    return addAccountActivity({ activity: 'CLUB' }, signal).catch(async reason => {
     if (reason instanceof ApiError && reason.code === 'AUTH_ACTIVITY_CONFLICT') {
       const principal = await fetchCurrentUser()
-      if (!signal.aborted && accessChoices(principal.accessContexts).filter(choice => choice.activity === 'CLUB').length === 1) setExisting(principal)
+      if (!signal.aborted && generation === currentSessionGeneration() && accessChoices(principal.accessContexts).filter(choice => choice.activity === 'CLUB').length === 1) { existingGeneration.current = generation; setExisting(principal) }
     }
     throw reason
-  })
+    })
+  }
   if (existing) return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24 }}>
     <Text accessibilityRole="header" className="font-inter-600 text-2xl leading-8 text-[#120F18]">Ya administrás un club</Text>
     <View className="mt-5"><Banner tone="info" title="Un club por cuenta" detail="Ingresá a la administración de tu club existente para continuar." /></View>
     <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">Tu perfil de jugador sigue disponible. No creamos otro club.</Text>
-    <View className="mt-auto gap-2 pt-8"><Button className="h-12 rounded-lg" onPress={() => { void (async () => { const club = (existing.accessContexts ?? []).filter(context => context.activity === 'CLUB'); const path = entryPath({ ...existing, accessContexts: club }); await retryValidation(); close(); router.replace(path) })() }}><Text className="font-inter-500">Administrar mi club</Text></Button>
+    <View className="mt-auto gap-2 pt-8"><Button className="h-12 rounded-lg" onPress={() => { void (async () => { if (existingGeneration.current !== currentSessionGeneration()) { close(); return }; const club = (existing.accessContexts ?? []).filter(context => context.activity === 'CLUB'); const path = entryPath({ ...existing, accessContexts: club }); await retryValidation(); close(); router.replace(path) })() }}><Text className="font-inter-500">Administrar mi club</Text></Button>
       <Button variant="secondary" className="h-12 rounded-lg" onPress={close}><Text className="font-inter-500">Como jugador</Text></Button></View>
   </ScrollView></Shell>
+
+  if (addActivity && !activityConfirmed) {
+    const club = addActivity === 'CLUB'
+    return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24 }}>
+      <Text accessibilityRole="header" className="font-inter-600 text-2xl leading-8 text-[#120F18]">{club ? 'Registrá tu club con tu cuenta' : 'Sumá tu perfil de jugador'}</Text>
+      <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">{club ? 'Podés jugar torneos y administrar un club con el mismo email.' : 'Seguí administrando tu club y empezá a jugar torneos con la misma cuenta.'}</Text>
+      <View className="mt-5"><Banner tone="info" title={club ? 'Tu perfil de jugador se conserva' : 'Tu club sigue como está'} detail={club ? 'Vas a completar club, plan y sede/canchas. Podés administrar un club.' : 'Completá únicamente los datos deportivos que faltan. Tu historial y permisos se conservan.'} /></View>
+      <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">Disponible también si ingresaste con email y contraseña.</Text>
+      <View className="mt-auto gap-2 pt-8"><Button onPress={() => { setActivityConfirmed(true); if (club) run(addClub) }} className="h-12 rounded-lg"><Text className="font-inter-500">{club ? 'Registrar mi club' : 'Completar perfil de jugador'}</Text></Button>
+        <Button variant="secondary" onPress={close} className="h-12 rounded-lg"><Text className="font-inter-500">{club ? 'Volver como jugador' : 'Volver a mi club'}</Text></Button></View>
+    </ScrollView></Shell>
+  }
+
 
   if (continuation?.purpose === 'COMPLETE_CLUB_ONBOARDING' && continuation.progress.onboardingSessionId && response) {
     return <ClubContinuation error={error} sessionId={continuation.progress.onboardingSessionId} token={continuation.token} onContinue={() => { void proceed(response, true).catch(() => setError('No pudimos guardar tus datos para continuar.')) }} onClose={close} />
@@ -279,17 +295,6 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
       resolve({ action: 'COMPLETE_PLAYER_PROFILE', gender: selectedGender, baseCategoryId: categoryId }) }
   }
 
-  if (addActivity && !activityConfirmed) {
-    const club = addActivity === 'CLUB'
-    return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24 }}>
-      <Text accessibilityRole="header" className="font-inter-600 text-2xl leading-8 text-[#120F18]">{club ? 'Registrá tu club con tu cuenta' : 'Sumá tu perfil de jugador'}</Text>
-      <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">{club ? 'Podés jugar torneos y administrar un club con el mismo email.' : 'Seguí administrando tu club y empezá a jugar torneos con la misma cuenta.'}</Text>
-      <View className="mt-5"><Banner tone="info" title={club ? 'Tu perfil de jugador se conserva' : 'Tu club sigue como está'} detail={club ? 'Vas a completar club, plan y sede/canchas. Podés administrar un club.' : 'Completá únicamente los datos deportivos que faltan. Tu historial y permisos se conservan.'} /></View>
-      <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">Disponible también si ingresaste con email y contraseña.</Text>
-      <View className="mt-auto gap-2 pt-8"><Button onPress={() => { setActivityConfirmed(true); if (club) run(addClub) }} className="h-12 rounded-lg"><Text className="font-inter-500">{club ? 'Registrar mi club' : 'Completar perfil de jugador'}</Text></Button>
-        <Button variant="secondary" onPress={close} className="h-12 rounded-lg"><Text className="font-inter-500">{club ? 'Volver como jugador' : 'Volver a mi club'}</Text></Button></View>
-    </ScrollView></Shell>
-  }
 
   return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24 }}>
     <Text accessibilityRole="header" className="font-inter-600 text-2xl text-[#120F18]">{title}</Text>
