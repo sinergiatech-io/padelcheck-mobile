@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react'
 import { InvitationActivationResult, InvitationAccountUnavailable } from './InvitationActivationResult'
 
 import { router } from 'expo-router'
@@ -20,10 +21,11 @@ import { SearchPicker } from './SearchPicker'
 import { currentSessionGeneration } from './session-generation'
 
 const mark = require('../../../assets/auth/google-g.png')
+const InvitationOrigin = createContext(false)
 const publicClient = createApiClient({ baseUrl: API_BASE, getToken: () => null })
 
-export function GoogleEntry({ intent, returnPath, disabled = false }: {
-  intent?: AccessActivity; returnPath?: string | null; disabled?: boolean
+export function GoogleEntry({ intent, returnPath, disabled = false, fromInvitation = false }: {
+  intent?: AccessActivity; returnPath?: string | null; disabled?: boolean; fromInvitation?: boolean
 }) {
   const [launching, setLaunching] = useState(false)
   const [error, setError] = useState(false)
@@ -57,7 +59,7 @@ export function GoogleEntry({ intent, returnPath, disabled = false }: {
       if (mounted.current) setLaunching(false)
     }
   }
-  return <View className="gap-2">
+  return <InvitationOrigin.Provider value={fromInvitation}><View className="gap-2">
     <Pressable accessibilityRole="button" accessibilityLabel="Continuar con Google"
       accessibilityState={{ busy: launching, disabled: disabled || launching || !available }}
       disabled={disabled || launching || !available} onPress={() => void open()}
@@ -79,7 +81,7 @@ export function GoogleEntry({ intent, returnPath, disabled = false }: {
         return token
       }} intent={intent} returnPath={returnPath} close={() => setOpenJourney(false)} backToReview={backToReview} />
     </Modal>}
-  </View>
+  </View></InvitationOrigin.Provider>
 }
 
 type Action = { label: string; run: () => void }
@@ -95,13 +97,14 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   const [error, setError] = useState<string>()
   const [errorCode, setErrorCode] = useState<string>()
   const [success, setSuccess] = useState<string>()
-  const [showActivation, setShowActivation] = useState(false)
   const [gender, setGender] = useState<'MALE' | 'FEMALE'>()
   const [category, setCategory] = useState<string>()
   const [showPlayerFields, setShowPlayerFields] = useState(false)
   const [categories, setCategories] = useState<Category[]>([])
   const [catalogError, setCatalogError] = useState(false)
   const active = useRef<AbortController | undefined>(undefined)
+  const fromInvitation = useContext(InvitationOrigin)
+  const [showActivation, setShowActivation] = useState(false)
   const initialized = useRef(false)
   const resultGeneration = useRef<number | undefined>(undefined)
   const lastEmailProof = useRef<string | undefined>(undefined)
@@ -212,6 +215,8 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     return () => controller.abort()
   }, [needsCatalog, catalogAttempt])
 
+  if (fromInvitation && busy && !response) return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 32, paddingBottom: 24 }}><Text accessibilityRole="header" className="font-inter-600 text-2xl leading-8">Estamos procesando tu acceso…</Text><View className="mt-5"><Banner tone="info" title="Validando tu identidad" detail="Esperá mientras comprobamos tu acceso y tu invitación." /></View></ScrollView></Shell>
+  if (fromInvitation && error && !response && errorCode !== 'AUTH_ACCOUNT_BLOCKED' && errorCode !== 'AUTH_ACCOUNT_UNAVAILABLE') return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 32, paddingBottom: 24 }}><Text accessibilityRole="header" className="font-inter-600 text-2xl leading-8">No pudimos completar tu acceso</Text><View className="mt-5"><Banner title="Intentá nuevamente" detail={error} /></View><Button onPress={close} className="mt-auto h-12 rounded-lg">Volver al acceso</Button></ScrollView></Shell>
   let title = success ?? (addActivity === 'PLAYER' ? 'Creá tu perfil de jugador' : addActivity === 'CLUB' ? 'Registrar mi club'
     : busy || takeCredential ? 'Validando tu acceso' : emailProof ? 'Verificando tu email' : 'Enlace no disponible')
   if ((showActivation || success === 'Cuenta activada') && response?.identityChange === 'ACCOUNT_ACTIVATED') return <InvitationActivationResult onContinue={() => {
