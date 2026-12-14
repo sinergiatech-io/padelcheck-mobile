@@ -3,6 +3,8 @@ import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { SvgXml } from 'react-native-svg'
+import { GoogleIdentityScreen } from './GoogleIdentityScreen'
+import { googleRestartPath, rememberGoogleRestart } from './google-restart'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
 import { fetchCurrentUser } from './api/me'
@@ -58,6 +60,7 @@ export function GoogleEntry({ intent, returnPath, disabled = false }: {
       credential.current = response.data.idToken
       setEntryStatus(undefined)
       setOpenJourney(true)
+      void rememberGoogleRestart(intent, returnPath)
     } catch {
       if (mounted.current && currentAttempt === attempt.current) setEntryStatus('network')
     } finally {
@@ -117,6 +120,8 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   const initialized = useRef(false)
   const resultGeneration = useRef<number | undefined>(undefined)
   const lastEmailProof = useRef<string | undefined>(undefined)
+  const [operation, setOperation] = useState<'link' | 'send' | 'verify'>()
+  const retry = useRef<(() => void) | undefined>(undefined)
   const continuation = !success && response?.outcome === 'CONTINUATION' ? response.continuation : undefined
   const profile = continuation?.purpose === 'COMPLETE_PLAYER_PROFILE' ? continuation : undefined
   const reviewProfile = !!profile && !showPlayerFields
@@ -153,11 +158,14 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     }
   }
 
-  const run = (invoke: (signal: AbortSignal) => Promise<GoogleAuthResponse>, label?: string) => {
+  const run = (invoke: (signal: AbortSignal) => Promise<GoogleAuthResponse>, label?: string, op?: 'link' | 'send' | 'verify') => {
     if (active.current) return
     const controller = new AbortController()
     const generation = currentSessionGeneration()
     active.current = controller
+    retry.current = () => run(invoke, label, op)
+    setOperation(op)
+    setErrorCode(undefined)
     setBusy(true)
     setError(undefined)
     setErrorCode(undefined)
@@ -206,7 +214,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     queueMicrotask(() => {
       if (cancelled || lastEmailProof.current === emailProof) return
       lastEmailProof.current = emailProof
-      run(signal => confirmGoogleEmail(emailProof, signal), "Email confirmado")
+      run(signal => confirmGoogleEmail(emailProof, signal), "Email confirmado", 'verify')
     })
     return () => { cancelled = true }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -224,6 +232,35 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     }).catch(() => { if (!controller.signal.aborted) setCatalogError(true) })
     return () => controller.abort()
   }, [needsCatalog, catalogAttempt, addActivity, activityConfirmed, profile])
+
+  const resolveIdentity = (request: Parameters<typeof resolveGoogleContinuation>[1]) => {
+    if (continuation) run(signal => resolveGoogleContinuation(continuation.token, request, signal), undefined, request.action === 'LINK_GOOGLE_ACCOUNT' ? 'link' : request.action === 'SEND_EMAIL_OWNERSHIP' ? 'send' : undefined)
+  }
+  const identityStatus = errorCode === 'AUTH_ACCOUNT_BLOCKED' || errorCode === 'AUTH_ACCOUNT_UNAVAILABLE' ? undefined
+    : emailProof !== undefined && !emailProof ? 'verifyInvalid'
+    : errorCode === 'AUTH_LINK_EMAIL_MISMATCH' ? 'different'
+    : operation === 'verify' && error ? errorCode === 'AUTH_EMAIL_OWNERSHIP_EXPIRED' ? 'verifyExpired'
+      : errorCode === 'AUTH_EMAIL_OWNERSHIP_USED' ? 'verifyUsed'
+      : errorCode === 'AUTH_EMAIL_OWNERSHIP_INVALID' ? 'verifyInvalid' : 'verifyTransient'
+    : operation === 'verify' && busy ? 'verifyProgress'
+    : operation === 'verify' && success ? 'verifySuccess'
+    : operation === 'link' && busy ? 'linking'
+    : operation === 'link' && error ? errorCode === 'AUTH_CONTINUATION_INVALID' ? 'verifyExpired' : 'linkerror'
+    : success === 'Cuenta vinculada' ? 'linked'
+    : operation === 'send' && busy ? 'verifySending'
+    : operation === 'send' && error ? errorCode === 'AUTH_CONTINUATION_INVALID' ? 'verifyExpired' : 'verifyError'
+    : continuation?.purpose === 'LINK_GOOGLE_ACCOUNT' ? 'link'
+    : continuation?.purpose === 'EMAIL_VERIFICATION_REQUIRED' ? continuation.progress.allowedActions.includes('CONFIRM_EMAIL_OWNERSHIP') ? 'verifyWait' : 'external'
+    : undefined
+  if (identityStatus) return <GoogleIdentityScreen status={identityStatus} email={continuation?.progress.emailHint}
+    onClose={close} onPrimary={() => {
+      if (identityStatus === 'link') resolveIdentity({ action: 'LINK_GOOGLE_ACCOUNT' })
+      else if (identityStatus === 'external' || identityStatus === 'verifyWait') resolveIdentity({ action: 'SEND_EMAIL_OWNERSHIP' })
+      else if (identityStatus === 'linkerror' || identityStatus === 'verifyError' || identityStatus === 'verifyTransient') retry.current?.()
+      else if (identityStatus === 'verifyInvalid' || identityStatus === 'verifyExpired') void googleRestartPath().then(path => { close(); router.replace(path) })
+      else if (response && identityStatus === 'verifySuccess' && response.identityChange === 'ACCOUNT_ACTIVATED') { setOperation(undefined); setSuccess('Cuenta activada') }
+      else if (response) void proceed(response).catch(() => setError('No pudimos guardar tus datos para continuar.'))
+    }} />
 
   let title = success ?? (addActivity === 'PLAYER' ? 'Creá tu perfil de jugador' : addActivity === 'CLUB' ? 'Registrar mi club'
     : busy || takeCredential ? 'Validando tu acceso' : emailProof ? 'Verificando tu email' : 'Enlace no disponible')
@@ -265,7 +302,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   }
 
   const resolve = (request: Parameters<typeof resolveGoogleContinuation>[1]) => {
-    if (continuation) run(signal => resolveGoogleContinuation(continuation.token, request, signal))
+    if (continuation) run(signal => resolveGoogleContinuation(continuation.token, request, signal), undefined, request.action === 'LINK_GOOGLE_ACCOUNT' ? 'link' : request.action === 'SEND_EMAIL_OWNERSHIP' ? 'send' : undefined)
   }
   if (addActivity === 'CLUB' && activityConfirmed) action = { label: 'Registrar mi club', run: () => run(addClub) }
   if (addActivity === 'PLAYER' && activityConfirmed && gender && category) action = { label: 'Continuar', run: () =>
