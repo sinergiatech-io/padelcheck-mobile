@@ -89,7 +89,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   close: () => void; addActivity?: AccessActivity
   backToReview?: { current: (() => void) | undefined }
 }) {
-  const { login, entryPath, retryValidation, isAuthenticated } = useAuth()
+  const { login, entryPath } = useAuth()
   const [response, setResponse] = useState<GoogleAuthResponse>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
@@ -157,7 +157,6 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     }).catch(reason => {
       if (controller.signal.aborted || generation !== currentSessionGeneration()) return
       const code = reason instanceof ApiError ? reason.code : undefined
-      if (code === 'AUTH_ACTIVITY_CONFLICT' && isAuthenticated) void retryValidation()
       setError(code === 'AUTH_ACTIVITY_CONFLICT' ? 'Esta actividad o identidad ya está vinculada.'
         : code === 'AUTH_ACCOUNT_BLOCKED' ? 'Tu cuenta está bloqueada.'
         : code === 'AUTH_EMAIL_OWNERSHIP_EXPIRED' ? 'El enlace venció. Volvé al acceso para solicitar otro.'
@@ -216,6 +215,10 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     : busy || takeCredential ? 'Validando tu acceso' : emailProof ? 'Verificando tu email' : 'Enlace no disponible')
   let detail: string | undefined
   let action: Action | undefined
+  if (continuation?.purpose === 'COMPLETE_CLUB_ONBOARDING' && continuation.progress.onboardingSessionId && response) {
+    return <ClubContinuation error={error} sessionId={continuation.progress.onboardingSessionId} token={continuation.token} onContinue={() => { void proceed(response, true).catch(() => setError('No pudimos guardar tus datos para continuar.')) }} onClose={close} />
+  }
+
   const resolve = (request: Parameters<typeof resolveGoogleContinuation>[1]) => {
     if (continuation) run(signal => resolveGoogleContinuation(continuation.token, request, signal))
   }
@@ -254,10 +257,6 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     const categoryId = profile.progress.baseCategoryId || category
     if (selectedGender && categoryId) action = { label: 'Continuar', run: () =>
       resolve({ action: 'COMPLETE_PLAYER_PROFILE', gender: selectedGender, baseCategoryId: categoryId }) }
-  }
-
-  if (continuation?.purpose === 'COMPLETE_CLUB_ONBOARDING' && continuation.progress.onboardingSessionId && response) {
-    return <ClubContinuation error={error} sessionId={continuation.progress.onboardingSessionId} token={continuation.token} onContinue={() => { void proceed(response, true).catch(() => setError('No pudimos guardar tus datos para continuar.')) }} onClose={close} />
   }
 
   if (addActivity && !activityConfirmed) {
