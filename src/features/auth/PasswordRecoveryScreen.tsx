@@ -61,6 +61,12 @@ function RecoveryForm({ token, purpose }: { token?: string; purpose: RecoveryPur
   }
   const keys = state.stage === 'request' ? ['email'] as const : state.stage === 'password' ? ['password', 'confirmPassword'] as const : []
   const busyLabel = state.stage === 'request' ? 'Enviando…' : state.stage === 'password' ? 'Guardando…' : state.stage === 'cleanup' ? 'Cerrando sesión…' : 'Verificando enlace…'
+  if (invitation && state.stage === 'invalid') return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 32, paddingBottom: 24 }}>
+    <Text accessibilityRole="header" className="font-inter-600 text-2xl leading-8 text-[#120F18]">Esta invitación no está disponible</Text>
+    <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">El enlace no está disponible para activar tu cuenta.</Text>
+    <View className="mt-5 rounded-lg border border-[#F5D58B] bg-[#FFF8E6] p-3"><Text className="font-inter-600 text-sm">Usá el mismo email</Text><Text className="mt-1 font-sans text-xs text-[#605E64]">Ingresá con el mismo email que compartiste con tu club.</Text></View>
+    <View className="mt-auto gap-2 pt-8"><Button onPress={() => void leave('/login')} className="h-12 rounded-lg">Ir al acceso</Button><Button variant="secondary" onPress={() => void leave('/request-player-invitation')} className="h-12 rounded-lg">Solicitar otra invitación</Button></View>
+  </ScrollView></Shell>
   if (invitation && state.stage === 'password' && !showLocal) return <Shell identity>
     <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 32, paddingBottom: 24 }}>
       <Text accessibilityRole="header" className="font-inter-600 text-2xl leading-8 text-[#120F18]">Tu perfil ya está en PadelCheck</Text>
