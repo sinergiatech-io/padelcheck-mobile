@@ -15,6 +15,7 @@ import {
 } from './api/google'
 import { clubXml, googleLabelXml, personXml } from './auth-icons'
 import { Banner, Shell } from './RegisterShell'
+import { ClubContinuation } from './ClubContinuation'
 import { SearchPicker } from './SearchPicker'
 import { currentSessionGeneration } from './session-generation'
 
@@ -88,7 +89,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   close: () => void; addActivity?: AccessActivity
   backToReview?: { current: (() => void) | undefined }
 }) {
-  const { login, entryPath } = useAuth()
+  const { login, entryPath, retryValidation, isAuthenticated } = useAuth()
   const [response, setResponse] = useState<GoogleAuthResponse>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
@@ -156,7 +157,9 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     }).catch(reason => {
       if (controller.signal.aborted || generation !== currentSessionGeneration()) return
       const code = reason instanceof ApiError ? reason.code : undefined
-      setError(code === 'AUTH_ACCOUNT_BLOCKED' ? 'Tu cuenta está bloqueada.'
+      if (code === 'AUTH_ACTIVITY_CONFLICT' && isAuthenticated) void retryValidation()
+      setError(code === 'AUTH_ACTIVITY_CONFLICT' ? 'Esta actividad o identidad ya está vinculada.'
+        : code === 'AUTH_ACCOUNT_BLOCKED' ? 'Tu cuenta está bloqueada.'
         : code === 'AUTH_EMAIL_OWNERSHIP_EXPIRED' ? 'El enlace venció. Volvé al acceso para solicitar otro.'
         : code === 'AUTH_EMAIL_OWNERSHIP_USED' ? 'El enlace ya se usó. Volvé al acceso para continuar.'
         : code === 'AUTH_EMAIL_OWNERSHIP_INVALID' ? 'El enlace de verificación no es válido.'
@@ -251,6 +254,10 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     const categoryId = profile.progress.baseCategoryId || category
     if (selectedGender && categoryId) action = { label: 'Continuar', run: () =>
       resolve({ action: 'COMPLETE_PLAYER_PROFILE', gender: selectedGender, baseCategoryId: categoryId }) }
+  }
+
+  if (continuation?.purpose === 'COMPLETE_CLUB_ONBOARDING' && continuation.progress.onboardingSessionId && response) {
+    return <ClubContinuation error={error} sessionId={continuation.progress.onboardingSessionId} token={continuation.token} onContinue={() => { void proceed(response, true).catch(() => setError('No pudimos guardar tus datos para continuar.')) }} onClose={close} />
   }
 
   if (addActivity && !activityConfirmed) {
