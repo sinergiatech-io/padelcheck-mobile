@@ -46,6 +46,7 @@ function RecoveryForm({ token, purpose }: { token?: string; purpose: RecoveryPur
   }, [state.stage, copy.title])
   useEffect(() => { if (state.notice) AccessibilityInfo.announceForAccessibility(state.notice) }, [state.notice])
   const leave = async (path: '/login' | '/forgot-password' | '/request-player-invitation') => {
+    if (invitation && state.stage === 'password' && showLocal) { setShowLocal(false); return }
     machine.cancel()
     const enrollment = path === '/login' && !invitation ? await restoredEnrollment('recovery') : null
     if (enrollment) await rememberEnrollment('recovery', null)
@@ -64,11 +65,12 @@ function RecoveryForm({ token, purpose }: { token?: string; purpose: RecoveryPur
     <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 32, paddingBottom: 24 }}>
       <Text accessibilityRole="header" className="font-inter-600 text-2xl leading-8 text-[#120F18]">Tu perfil ya está en PadelCheck</Text>
       <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">Tu club creó tu perfil para gestionar tu participación.</Text>
-      <View className="mt-5"><Banner tone="info" title="Conservá tu recorrido" detail="Ingresá con Google usando el mismo email de la invitación para activar tu cuenta." /></View>
+      <View className="mt-5"><Banner tone="info" icon={<SvgXml xml={'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'} />} title="Conservá tu recorrido" detail="Ingresá con Google usando el mismo email de la invitación para activar tu cuenta." /></View>
       <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">Si necesitamos verificar tu correo, te enviaremos un enlace. No es obligatorio crear una contraseña al activar con Google.</Text>
       <View className="mt-auto gap-2 pt-8">
-        <Button onPress={() => void leave('/login')} className="h-12 rounded-lg">Ir al acceso</Button>
-        <Button variant="secondary" onPress={() => setShowLocal(true)} className="h-12 rounded-lg">Continuar con contraseña</Button>
+        <Button onPress={() => router.push({ pathname: '/login', params: { fromInvitation: '1' } })} className="h-12 rounded-lg">Ir al acceso</Button>
+        <Button variant="secondary" onPress={() => { machine.cancel(); if (router.canGoBack()) router.back(); else router.replace('/login') }} className="h-12 rounded-lg">Volver</Button>
+        <Pressable accessibilityRole="button" onPress={() => setShowLocal(true)} className="min-h-[44px] items-center justify-center"><Text className="font-inter-500 text-sm underline">Continuar con contraseña</Text></Pressable>
       </View>
     </ScrollView>
   </Shell>

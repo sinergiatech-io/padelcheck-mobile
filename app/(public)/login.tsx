@@ -77,7 +77,7 @@ function LoginBanner({ tone, title, detail }: LoginNotice) {
 export default function LoginScreen() {
   const insets = useSafeAreaInsets()
   const { login, entryPath, phase, destination } = useAuth()
-  const params = useLocalSearchParams<{ returnUrl?: string; notice?: string; tournament?: string }>()
+  const params = useLocalSearchParams<{ returnUrl?: string; notice?: string; tournament?: string; fromInvitation?: string }>()
   const returnUrl = typeof params.returnUrl === 'string' ? params.returnUrl : null
   const enrolling = isTournamentEnrollment(returnUrl)
   const [showPassword, setShowPassword] = useState(false)
@@ -153,6 +153,7 @@ export default function LoginScreen() {
           className="flex-1 rounded-t-[24px] bg-[#FEFEFE] px-[16px] pt-[24px]"
           style={{ paddingBottom: Math.max(58, insets.bottom) }}
         >
+          {params.fromInvitation === '1' && <Pressable accessibilityRole="button" onPress={() => router.back()} className="min-h-[44px] justify-center"><Text className="font-inter-500 text-sm underline">Volver a la invitación</Text></Pressable>}
           <Text className="font-inter-600 text-[24px] leading-[32px] text-[#120F18]">Iniciar sesión</Text>
           {formError ? <LoginBanner {...formError} /> : null}
           <Text className="mb-[8px] mt-[16px] font-inter-500 text-[14px] leading-[20px] text-[#120F18]">Email</Text>
@@ -239,7 +240,7 @@ export default function LoginScreen() {
             <Text className="font-sans text-[16px] leading-[24px] text-[#605E64]">o</Text>
             <View className="h-px flex-1 bg-[#B6B5B7]" />
           </View>
-          <View className="mt-4"><GoogleEntry intent={enrolling ? 'PLAYER' : undefined} returnPath={returnUrl} disabled={submitting} /></View>
+          <View className="mt-4"><GoogleEntry fromInvitation={params.fromInvitation === '1'} intent={enrolling ? 'PLAYER' : undefined} returnPath={returnUrl} disabled={submitting} /></View>
           <Text className="mt-[16px] font-sans text-[16px] leading-[24px] text-[#605E64]">¿No tenés cuenta? Registrate como</Text>
           <View className="mt-[16px] flex-row gap-[12px]">
             <Pressable
