@@ -13,6 +13,7 @@ import { clearRecoveryLink, readRecoveryLink } from './recovery-link'
 import { eyeXml, eyeOnXml } from './auth-icons'
 import { recoveryCourtXml } from './recovery-assets'
 import { successXml } from './register-icons'
+import { Banner, Shell } from './RegisterShell'
 
 export function PasswordRecoveryScreen({ reset = false, purpose = 'recovery' }: { reset?: boolean; purpose?: RecoveryPurpose }) {
   const { attempt } = useLocalSearchParams<{ attempt?: string }>()
@@ -27,6 +28,7 @@ function RecoveryForm({ token, purpose }: { token?: string; purpose: RecoveryPur
   const copy = recoveryCopy(state, purpose)
   const insets = useSafeAreaInsets()
   const [keyboard, setKeyboard] = useState(false)
+  const [showLocal, setShowLocal] = useState(false)
   const [visible, setVisible] = useState<Record<string, boolean>>({})
   const heading = useRef<ElementRef<typeof Text>>(null)
   const scroll = useRef<ElementRef<typeof ScrollView>>(null)
@@ -58,6 +60,18 @@ function RecoveryForm({ token, purpose }: { token?: string; purpose: RecoveryPur
   }
   const keys = state.stage === 'request' ? ['email'] as const : state.stage === 'password' ? ['password', 'confirmPassword'] as const : []
   const busyLabel = state.stage === 'request' ? 'Enviandoâ€¦' : state.stage === 'password' ? 'Guardandoâ€¦' : state.stage === 'cleanup' ? 'Cerrando sesiÃ³nâ€¦' : 'Verificando enlaceâ€¦'
+  if (invitation && state.stage === 'password' && !showLocal) return <Shell identity>
+    <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 32, paddingBottom: 24 }}>
+      <Text accessibilityRole="header" className="font-inter-600 text-2xl leading-8 text-[#120F18]">Tu perfil ya está en PadelCheck</Text>
+      <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">Tu club creó tu perfil para gestionar tu participación.</Text>
+      <View className="mt-5"><Banner tone="info" title="Conservá tu recorrido" detail="Ingresá con Google usando el mismo email de la invitación para activar tu cuenta." /></View>
+      <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">Si necesitamos verificar tu correo, te enviaremos un enlace. No es obligatorio crear una contraseña al activar con Google.</Text>
+      <View className="mt-auto gap-2 pt-8">
+        <Button onPress={() => void leave('/login')} className="h-12 rounded-lg">Ir al acceso</Button>
+        <Button variant="secondary" onPress={() => setShowLocal(true)} className="h-12 rounded-lg">Continuar con contraseña</Button>
+      </View>
+    </ScrollView>
+  </Shell>
   return <StartupReady><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-[#120F18]" style={{ paddingTop: insets.top }}>
     <View style={{ height: keyboard ? 72 : 204, overflow: 'hidden' }}>
       <SvgXml xml={recoveryCourtXml} width="100%" height={228} />
