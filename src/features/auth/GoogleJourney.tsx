@@ -295,7 +295,6 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
       resolve({ action: 'COMPLETE_PLAYER_PROFILE', gender: selectedGender, baseCategoryId: categoryId }) }
   }
 
-
   return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24 }}>
     <Text accessibilityRole="header" className="font-inter-600 text-2xl text-[#120F18]">{title}</Text>
     {detail && <Text className="mt-4 font-sans text-base leading-6 text-[#605E64]">{detail}</Text>}
