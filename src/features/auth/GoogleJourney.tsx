@@ -5,6 +5,9 @@ import { Image, Modal, Platform, Pressable, ScrollView, Text, View } from 'react
 import { SvgXml } from 'react-native-svg'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
+import { fetchCurrentUser } from './api/me'
+import { accessChoices } from './access-destination'
+import type { AuthPrincipal } from '@/types/auth'
 import { API_BASE } from '@/lib/constants'
 import { ApiError, createApiClient } from '@/lib/http-client'
 import { parseCatalog, type Category } from '@/features/club/category-policy/category-policy'
@@ -15,6 +18,7 @@ import {
 } from './api/google'
 import { clubXml, googleLabelXml, personXml } from './auth-icons'
 import { Banner, Shell } from './RegisterShell'
+import { ClubContinuation } from './ClubContinuation'
 import { SearchPicker } from './SearchPicker'
 import { currentSessionGeneration } from './session-generation'
 
@@ -97,6 +101,10 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   const [gender, setGender] = useState<'MALE' | 'FEMALE' | 'OTHER' | undefined>(pendingPlayerProfile?.gender ?? undefined)
   const [category, setCategory] = useState<string | undefined>(pendingPlayerProfile?.baseCategoryId ?? undefined)
   const [showPlayerFields, setShowPlayerFields] = useState(false)
+  const [activityConfirmed, setActivityConfirmed] = useState(false)
+  const [existing, setExisting] = useState<AuthPrincipal>()
+  const existingGeneration = useRef<number | undefined>(undefined)
+  const { retryValidation } = useAuth()
   const [categories, setCategories] = useState<Category[]>([])
   const [catalogError, setCatalogError] = useState(false)
   const active = useRef<AbortController | undefined>(undefined)
@@ -114,7 +122,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     return () => { backToReview.current = undefined }
   }, [backToReview, busy, profile, showPlayerFields])
 
-  const proceed = async (result: GoogleAuthResponse) => {
+  const proceed = async (result: GoogleAuthResponse, confirmedClub = false) => {
     if (resultGeneration.current !== currentSessionGeneration()) {
       setResponse(undefined)
       setSuccess(undefined)
@@ -127,6 +135,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
         router.replace(entryPath(result.context, result.returnPath))
       }
     } else if (result.continuation.purpose === 'COMPLETE_CLUB_ONBOARDING') {
+      if (!confirmedClub) { setResponse(result); setSuccess(undefined); return }
       const { token, expiresIn, progress } = result.continuation
       if (!progress.onboardingSessionId) throw new Error('Missing club onboarding draft')
       await rememberGoogleClubDraft(progress.onboardingSessionId, token, expiresIn)
@@ -198,7 +207,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   const needsCatalog = addActivity === 'PLAYER' && !pendingPlayerProfile?.baseCategoryId || !!profile && showPlayerFields && !profile.progress.baseCategoryId
   const [catalogAttempt, setCatalogAttempt] = useState(0)
   useEffect(() => {
-    if (!needsCatalog) return
+    if (!needsCatalog || addActivity === 'PLAYER' && !activityConfirmed && !profile) return
     const controller = new AbortController()
     void publicClient.get<unknown>('/categories', { signal: controller.signal }).then(value => {
       const items = parseCatalog(value)
@@ -206,17 +215,52 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
       if (!controller.signal.aborted) setCategories(items)
     }).catch(() => { if (!controller.signal.aborted) setCatalogError(true) })
     return () => controller.abort()
-  }, [needsCatalog, catalogAttempt])
+  }, [needsCatalog, catalogAttempt, addActivity, activityConfirmed, profile])
 
   let title = success ?? (addActivity === 'PLAYER' ? 'Creá tu perfil de jugador' : addActivity === 'CLUB' ? 'Registrar mi club'
     : busy || takeCredential ? 'Validando tu acceso' : emailProof ? 'Verificando tu email' : 'Enlace no disponible')
   let detail: string | undefined
   let action: Action | undefined
+  const addClub = (signal: AbortSignal) => {
+    const generation = currentSessionGeneration()
+    return addAccountActivity({ activity: 'CLUB' }, signal).catch(async reason => {
+    if (reason instanceof ApiError && reason.code === 'AUTH_ACTIVITY_CONFLICT') {
+      const principal = await fetchCurrentUser()
+      if (!signal.aborted && generation === currentSessionGeneration() && accessChoices(principal.accessContexts).filter(choice => choice.activity === 'CLUB').length === 1) { existingGeneration.current = generation; setExisting(principal) }
+    }
+    throw reason
+    })
+  }
+  if (existing) return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24 }}>
+    <Text accessibilityRole="header" className="font-inter-600 text-2xl leading-8 text-[#120F18]">Ya administrás un club</Text>
+    <View className="mt-5"><Banner tone="info" title="Un club por cuenta" detail="Ingresá a la administración de tu club existente para continuar." /></View>
+    <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">Tu perfil de jugador sigue disponible. No creamos otro club.</Text>
+    <View className="mt-auto gap-2 pt-8"><Button className="h-12 rounded-lg" onPress={() => { void (async () => { if (existingGeneration.current !== currentSessionGeneration()) { close(); return }; const club = (existing.accessContexts ?? []).filter(context => context.activity === 'CLUB'); const path = entryPath({ ...existing, accessContexts: club }); await retryValidation(); close(); router.replace(path) })() }}><Text className="font-inter-500">Administrar mi club</Text></Button>
+      <Button variant="secondary" className="h-12 rounded-lg" onPress={close}><Text className="font-inter-500">Como jugador</Text></Button></View>
+  </ScrollView></Shell>
+
+  if (addActivity && !activityConfirmed) {
+    const club = addActivity === 'CLUB'
+    return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24 }}>
+      <Text accessibilityRole="header" className="font-inter-600 text-2xl leading-8 text-[#120F18]">{club ? 'Registrá tu club con tu cuenta' : 'Sumá tu perfil de jugador'}</Text>
+      <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">{club ? 'Podés jugar torneos y administrar un club con el mismo email.' : 'Seguí administrando tu club y empezá a jugar torneos con la misma cuenta.'}</Text>
+      <View className="mt-5"><Banner tone="info" title={club ? 'Tu perfil de jugador se conserva' : 'Tu club sigue como está'} detail={club ? 'Vas a completar club, plan y sede/canchas. Podés administrar un club.' : 'Completá únicamente los datos deportivos que faltan. Tu historial y permisos se conservan.'} /></View>
+      <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">Disponible también si ingresaste con email y contraseña.</Text>
+      <View className="mt-auto gap-2 pt-8"><Button onPress={() => { setActivityConfirmed(true); if (club) run(addClub) }} className="h-12 rounded-lg"><Text className="font-inter-500">{club ? 'Registrar mi club' : 'Completar perfil de jugador'}</Text></Button>
+        <Button variant="secondary" onPress={close} className="h-12 rounded-lg"><Text className="font-inter-500">{club ? 'Volver como jugador' : 'Volver a mi club'}</Text></Button></View>
+    </ScrollView></Shell>
+  }
+
+
+  if (continuation?.purpose === 'COMPLETE_CLUB_ONBOARDING' && continuation.progress.onboardingSessionId && response) {
+    return <ClubContinuation error={error} sessionId={continuation.progress.onboardingSessionId} token={continuation.token} onContinue={() => { void proceed(response, true).catch(() => setError('No pudimos guardar tus datos para continuar.')) }} onClose={close} />
+  }
+
   const resolve = (request: Parameters<typeof resolveGoogleContinuation>[1]) => {
     if (continuation) run(signal => resolveGoogleContinuation(continuation.token, request, signal))
   }
-  if (addActivity === 'CLUB') action = { label: 'Registrar mi club', run: () => run(signal => addAccountActivity({ activity: 'CLUB' }, signal)) }
-  if (addActivity === 'PLAYER' && gender && category) action = { label: 'Continuar', run: () =>
+  if (addActivity === 'CLUB' && activityConfirmed) action = { label: 'Registrar mi club', run: () => run(addClub) }
+  if (addActivity === 'PLAYER' && activityConfirmed && gender && category) action = { label: 'Continuar', run: () =>
     run(signal => addAccountActivity({ activity: 'PLAYER', gender, baseCategoryId: category }, signal)) }
   if (success && response) action = { label: 'Continuar', run: () => {
     void proceed(response).catch(() => setError('No pudimos guardar tus datos para continuar.'))
@@ -236,6 +280,10 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   } else if (continuation?.purpose === 'SELECT_ACTIVITY') {
     title = 'Elegí tu perfil'
     detail = 'Seleccioná la opción que mejor te represente'
+  } else if (continuation?.purpose === 'COMPLETE_CLUB_ONBOARDING') {
+    title = 'Sigamos con tu club'
+    detail = 'El siguiente paso es completar los datos del club.'
+    action = { label: 'Completar datos del club', run: () => { if (response) void proceed(response, true).catch(() => setError('No pudimos guardar tus datos para continuar.')) } }
   } else if (reviewProfile) {
     title = 'Completá tu perfil de jugador'
     detail = 'Faltan tus datos deportivos para completar el registro.'
@@ -249,24 +297,29 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
   }
 
   return <Shell identity><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24 }}>
-    <Text accessibilityRole="header" className="font-inter-600 text-2xl text-[#120F18]">{title}</Text>
+    <Text accessibilityRole="header" className={continuation?.purpose === 'SELECT_ACTIVITY' ? 'font-inter-600 text-[28px] leading-8 text-[#120F18]' : 'font-inter-600 text-2xl text-[#120F18]'}>{title}</Text>
     {detail && <Text className="mt-4 font-sans text-base leading-6 text-[#605E64]">{detail}</Text>}
     {!!error && <View className="mt-4"><Banner title="No pudimos continuar" detail={error} /></View>}
+    {continuation?.purpose === 'COMPLETE_CLUB_ONBOARDING' && <>
+      <View className="mt-5"><Banner tone="success" title="Identidad y email confirmados" detail="No necesitás crear una contraseña para continuar con Google." /></View>
+      <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">Cuenta y email completos · Pendientes: club, plan y sede/canchas. Todavía no se creó un club.</Text>
+    </>}
     {reviewProfile && <>
       <View className="mt-5"><Banner title="Identidad confirmada" detail={profile.progress.emailHint ?? ''} tone="success" /></View>
       <Text className="mt-5 font-sans text-base leading-6 text-[#605E64]">Usamos únicamente tus datos guardados. Revisá tu nombre, rama y categoría en el siguiente paso.</Text>
     </>}
-    {!profile && continuation?.progress.emailHint && <View className="mt-5"><Banner
+    {!profile && continuation?.purpose !== 'COMPLETE_CLUB_ONBOARDING' && continuation?.progress.emailHint && <View className="mt-5"><Banner
       title={continuation.purpose === 'LINK_GOOGLE_ACCOUNT' ? 'Mismo email acreditado' : 'Un paso para cuidar tu cuenta'}
       detail={continuation.progress.emailHint} tone="info" /></View>}
     {continuation?.purpose === 'SELECT_ACTIVITY' && <View className="mt-8 gap-4">
-      {([{ key: 'PLAYER', title: 'Jugador', icon: personXml, copy: 'Participá en torneos y seguí tus resultados.' },
-        { key: 'CLUB', title: 'Administrador de club', icon: clubXml, copy: 'Registrá tu club y organizá torneos.' }] as const).map(item =>
+      {([{ key: 'PLAYER', title: 'Jugador', icon: personXml, copy: 'Torneos, partidos y resultados.' },
+        { key: 'CLUB', title: 'Administrador de club', icon: clubXml, copy: 'Torneos y jugadores de tu club.' }] as const).map(item =>
         <Pressable key={item.key} accessibilityRole="button" disabled={busy} accessibilityState={{ disabled: busy }}
           onPress={() => resolve({ action: 'SELECT_ACTIVITY', activity: item.key })}
           className="min-h-[120px] flex-row items-center gap-3 rounded-lg border border-[#E7E7E8] bg-white p-4">
-          <View className="rounded-lg bg-[#EEF0C1] p-2"><SvgXml xml={item.icon} width={24} height={24} /></View>
+          <View className="h-12 w-12 items-center justify-center rounded-full bg-[#EEF0C1]"><SvgXml xml={item.icon} width={24} height={24} /></View>
           <View className="flex-1 gap-1"><Text className="font-inter-600 text-base">{item.title}</Text><Text className="font-sans text-sm text-[#605E64]">{item.copy}</Text></View>
+          <SvgXml xml={'<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 10h13M10 4l6 6-6 6" stroke="#929196" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'} width={20} height={20} />
         </Pressable>)}
     </View>}
     {(profile && showPlayerFields || addActivity === 'PLAYER') && <View className="mt-6 gap-4">
@@ -290,7 +343,7 @@ export function GoogleJourney({ takeCredential, emailProof, intent, returnPath, 
     </View>}
     <View className="mt-auto gap-2 pt-8">
       {action && <Button loading={busy} disabled={busy} onPress={action.run} className="h-12 rounded-lg"><Text className="font-inter-500">{action.label}</Text></Button>}
-      <Button variant="secondary" disabled={!!profile && busy} onPress={profile && showPlayerFields ? () => setShowPlayerFields(false) : close} className="h-12 rounded-lg">
+      <Button variant={continuation?.purpose === 'SELECT_ACTIVITY' ? 'ghost' : 'secondary'} disabled={!!profile && busy} onPress={profile && showPlayerFields ? () => setShowPlayerFields(false) : close} className="h-12 rounded-lg">
         <Text className="font-inter-500">{profile ? 'Volver' : 'Volver al acceso'}</Text>
       </Button>
     </View>
