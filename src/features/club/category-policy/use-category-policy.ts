@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiClient } from '@/lib/api-client'
-import { parseCatalog, parsePolicy, type Category } from './category-policy'
+import { MAX_HIGHER_CATEGORIES, parseCatalog, parsePolicy, type Category } from './category-policy'
 
 export function useCategoryPolicy(clubId: string | null) {
   const [categories, setCategories] = useState<Category[]>([])
@@ -56,7 +56,7 @@ export function useCategoryPolicy(clubId: string | null) {
   }, [reload, cancelRequests])
 
   const select = (count: number) => {
-    if (sending.current || !Number.isInteger(count) || count < 0 || count > 7) return
+    if (sending.current || !Number.isInteger(count) || count < 0 || count > MAX_HIGHER_CATEGORIES) return
     setDraft(count)
     setResult(null)
   }

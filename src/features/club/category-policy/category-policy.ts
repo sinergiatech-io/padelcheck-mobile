@@ -1,3 +1,7 @@
+/** Product decision: a club may allow at most 3 stronger categories (0 = only their own). */
+export const MAX_HIGHER_CATEGORIES = 3
+export const HIGHER_CATEGORY_OPTIONS = Array.from({ length: MAX_HIGHER_CATEGORIES + 1 }, (_, count) => count)
+
 export interface Category { id: string; code: string; name: string; rankOrder: number }
 export interface CategoryPolicy { clubId: string; allowedHigherCategoriesCount: number }
 
@@ -15,7 +19,7 @@ export function parseCatalog(value: unknown): Category[] {
 export function parsePolicy(value: unknown, clubId: string): CategoryPolicy {
   const policy = value as CategoryPolicy | null
   if (!policy || policy.clubId !== clubId || !Number.isInteger(policy.allowedHigherCategoriesCount) ||
-    policy.allowedHigherCategoriesCount < 0 || policy.allowedHigherCategoriesCount > 7) {
+    policy.allowedHigherCategoriesCount < 0 || policy.allowedHigherCategoriesCount > MAX_HIGHER_CATEGORIES) {
     throw new Error('Política no disponible')
   }
   return policy
@@ -29,5 +33,3 @@ export function example(categories: Category[], count: number) {
   const list = levels.length <= 1 ? levels[0] : `${levels.slice(0, -1).join(', ')} o ${levels.at(-1)}`
   return `Ejemplo en Simple: un jugador de 7ma puede jugar en ${list}.`
 }
-export const EFFECTIVE_HELP = 'Se toma su categoría local en este club; si no tiene una, la base. Se evalúa a ambos jugadores.'
-export const TYPE_HELP = 'En Simple no se permite jugar en categorías de menor nivel. En Suma el límite se aplica a cada jugador; Combinado exige la combinación exacta y OPEN no restringe categorías.'
