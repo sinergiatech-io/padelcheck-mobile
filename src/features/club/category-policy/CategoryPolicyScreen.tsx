@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
 import { useAuth } from '@/context/AuthContext'
 import { SessionUnverified } from '@/features/auth/SessionUnverified'
-import { EFFECTIVE_HELP, TYPE_HELP, example, optionLabel } from './category-policy'
+import { HIGHER_CATEGORY_OPTIONS, example, optionLabel } from './category-policy'
 import { useCategoryPolicy } from './use-category-policy'
 import { ClubBottomNav } from './ClubBottomNav'
 
@@ -85,13 +85,7 @@ export function CategoryPolicyScreen() {
               </Pressable>
               </View>
               <Text accessibilityLiveRegion="polite" style={styles.label} className="font-inter-500 text-dark-900">{example(policy.categories, policy.draft)}</Text>
-              <Text style={styles.caption} className="font-inter-400 text-dark-900">{EFFECTIVE_HELP}</Text>
             </View>
-            <View style={{ gap: 8 }}>
-              <Text accessibilityRole="header" style={styles.label} className="font-inter-600 text-dark-900">Catálogo global · Solo lectura</Text>
-              <Text style={styles.label} className="font-inter-500 text-dark-900">{policy.categories.map(c => c.name).join(' · ')}</Text>
-            </View>
-            <Text style={styles.label} className="font-inter-500 text-dark-900">{TYPE_HELP}</Text>
           </>}
         </ScrollView>
         {authorized && !policy.loading && <View style={{ paddingHorizontal: 16, paddingBottom: 24, paddingTop: 16 }}>
@@ -103,7 +97,7 @@ export function CategoryPolicyScreen() {
       <Modal transparent statusBarTranslucent navigationBarTranslucent visible={options} animationType="none" onRequestClose={() => setOptions(false)}>
         <Pressable accessibilityLabel="Cerrar opciones" onPress={() => setOptions(false)} className="flex-1" style={{ paddingTop: menuTop, paddingHorizontal: 16 }}>
           <View accessibilityViewIsModal className="border border-divider bg-surface shadow-lg" style={{ borderRadius: 8, maxHeight: Math.max(88, height - menuTop - insets.bottom - 16) }}>
-            <ScrollView contentContainerStyle={{ paddingVertical: 4, paddingHorizontal: 16 }}>{Array.from({ length: 8 }, (_, count) => <Pressable key={count} accessibilityRole="radio" accessibilityState={{ checked: policy.draft === count }} onPress={() => { policy.select(count); setOptions(false) }} style={{ minHeight: 44, paddingHorizontal: 16, paddingVertical: 8 }} className={`justify-center border-b border-divider ${policy.draft === count ? 'bg-primary-100' : ''}`}>
+            <ScrollView contentContainerStyle={{ paddingVertical: 4, paddingHorizontal: 16 }}>{HIGHER_CATEGORY_OPTIONS.map(count => <Pressable key={count} accessibilityRole="radio" accessibilityState={{ checked: policy.draft === count }} onPress={() => { policy.select(count); setOptions(false) }} style={{ minHeight: 44, paddingHorizontal: 16, paddingVertical: 8 }} className={`justify-center border-b border-divider ${policy.draft === count ? 'bg-primary-100' : ''}`}>
               <Text style={styles.label} className="font-inter-500 text-dark-900">{optionLabel(count)}</Text>
             </Pressable>)}</ScrollView>
           </View>
