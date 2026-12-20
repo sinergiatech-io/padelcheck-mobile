@@ -1,4 +1,4 @@
-import { eventDates, eventPrice } from '@/features/club/events/event-model'
+import { eventDates, eventPrice, rankingAnnualLabel } from '@/features/club/events/event-model'
 import type { CategoryTab } from '@/features/events/types'
 import type { PublicTournament } from './api'
 
@@ -17,6 +17,7 @@ export function tournamentCard(event: PublicTournament, fee?: number) {
     locationName: venue ? [...new Set([venue.locality, venue.province].filter(Boolean))].join(', ') : '',
     dateLabel: eventDates(event.startDate, event.endDate),
     priceLabel: fee == null ? undefined : eventPrice(fee),
+    rankingLabel: rankingAnnualLabel(event.awardsRankingPoints),
   }
 }
 

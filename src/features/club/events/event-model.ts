@@ -38,6 +38,7 @@ export type ClubEvent = {
   /** Public URL of the event flyer (`/api/media/clubs/...`), or null when the card shows the lime gradient. */
   flyerUrl?: string | null
   flyerPositionY?: number | null
+  awardsRankingPoints?: boolean
 }
 
 export type ClubEventDetail = ClubEvent & {
@@ -72,6 +73,7 @@ export type EventDraft = {
   flyerMediaKey: string | null
   /** The saved flyer was removed in this session. */
   clearFlyer: boolean
+  awardsRankingPoints: boolean
 }
 
 export function eventDraft(event?: ClubEventDetail): EventDraft {
@@ -86,6 +88,7 @@ export function eventDraft(event?: ClubEventDetail): EventDraft {
     flyerPositionY: event?.flyerPositionY ?? null,
     flyerMediaKey: null,
     clearFlyer: false,
+    awardsRankingPoints: event?.awardsRankingPoints !== false,
   }
 }
 
@@ -98,6 +101,7 @@ export function eventWrite(draft: EventDraft): EventWrite {
   return {
     name: draft.name.trim(), startDate: draft.startDate, endDate: draft.endDate,
     playCalendarPreset: draft.playCalendarPreset, venueIds: draft.venueIds, courtIds: draft.courtIds,
+    awardsRankingPoints: draft.awardsRankingPoints,
     ...(draft.flyerMediaKey ? { flyerMediaKey: draft.flyerMediaKey } : draft.clearFlyer ? { clearFlyer: true as const } : {}),
     ...(draft.flyerMediaKey && draft.flyerPositionY !== null ? { flyerPositionY: draft.flyerPositionY } : {}),
   }
@@ -199,4 +203,8 @@ export function isCancellable(status: EventStatus) {
 
 export function canEditEvent(status: EventStatus) {
   return status === 'DRAFT' || status === 'PUBLISHED'
+}
+
+export function rankingAnnualLabel(awardsRankingPoints?: boolean | null) {
+  return awardsRankingPoints === false ? 'No suma puntos · ranking anual' : 'Suma puntos · ranking anual'
 }
