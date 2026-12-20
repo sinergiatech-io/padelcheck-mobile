@@ -5,6 +5,7 @@ import {
   CalendarTodayIcon,
   LocationOnIcon,
   MoneyIcon,
+  TrophyIcon,
 } from '@/components/icons/TournamentCardIcons'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -31,7 +32,7 @@ function badgeLabel(status: Event['status']) {
   return 'Borrador'
 }
 
-type CardEvent = Pick<Event, 'id' | 'title' | 'club' | 'status' | 'locationName' | 'dateLabel' | 'flyerUrl' | 'flyerPositionY'> & { priceLabel?: string }
+type CardEvent = Pick<Event, 'id' | 'title' | 'club' | 'status' | 'locationName' | 'dateLabel' | 'flyerUrl' | 'flyerPositionY'> & { priceLabel?: string; rankingLabel?: string }
 
 const cover = { height: 111, borderTopLeftRadius: 16, borderTopRightRadius: 16 } as const
 const badgeOverlay = { alignItems: 'flex-end', paddingHorizontal: 10, paddingVertical: 12 } as const
@@ -80,6 +81,12 @@ export function EventCard({ event, detail = false, clubHub = false, href }: { ev
               <View className="min-h-6 flex-row items-center gap-2">
                 <MoneyIcon size={24} color={color} />
                 <Text className="flex-1 font-inter-500 text-body-sm leading-5 text-[#605e64]">{event.priceLabel}</Text>
+              </View>
+            )}
+            {detail && event.rankingLabel && (
+              <View className="min-h-6 flex-row items-center gap-2">
+                <TrophyIcon size={24} color={color} />
+                <Text className="flex-1 font-inter-500 text-body-sm leading-5 text-[#605e64]">{event.rankingLabel}</Text>
               </View>
             )}
           </View>

@@ -18,6 +18,7 @@ export type PublicTournament = {
   venues: Venue[]
   flyerUrl?: string | null
   flyerPositionY?: number | null
+  awardsRankingPoints?: boolean
 }
 export type PublicDivision = { id: string; name: string; registrationOpen: boolean; pairs?: PublicPair[] }
 type Detail = PublicTournament & {

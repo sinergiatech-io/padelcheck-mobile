@@ -12,7 +12,8 @@ import { hubNotice } from './hub-model'
 import { clubEvents } from './event-api'
 import { publicTournamentKey } from '@/features/public-tournaments/api'
 import { EventCard as TournamentCard } from '@/features/events/components/EventCard'
-import { canEditEvent, eventWrite, withUploadedFlyer, withoutFlyer } from './event-model'
+import { canEditEvent, eventWrite, rankingAnnualLabel, withUploadedFlyer, withoutFlyer } from './event-model'
+import { EventRankingChoice } from './EventRankingChoice'
 import { EventFlyerCover } from '@/features/events/components/EventFlyerCover'
 import { EventFlyerField } from './EventFlyerField'
 import { useRegistrationActions, useRegistrationWindow } from './registration-window'
@@ -151,6 +152,7 @@ function HubSummary({ event }: { event: ClubEventDetail }) {
     id: event.id, status: event.status, title: event.name, club: '',
     locationName: venue, dateLabel: eventDates(event.startDate, event.endDate),
     priceLabel: event.entryFee == null ? undefined : eventPrice(event.entryFee), flyerUrl: event.flyerUrl, flyerPositionY: event.flyerPositionY,
+    rankingLabel: rankingAnnualLabel(event.awardsRankingPoints),
   }} />
 }
 
@@ -337,6 +339,7 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
         <RegistrationWindowFields form={registration} />
         {invalid && registration.draftError && <Notice error>{registration.draftError}</Notice>}
       </View>
+      <EventRankingChoice value={draft.awardsRankingPoints} onChange={awardsRankingPoints => set({ awardsRankingPoints })} />
       <EventFlyerField clubId={clubId} flyerUrl={draft.flyerUrl} flyerPositionY={draft.flyerPositionY} onUploadingChange={setFlyerUploading}
         onUploaded={(media, position) => setDraft(current => withUploadedFlyer(current, media, position))}
         onRemove={() => setDraft(current => withoutFlyer(current, event))} />

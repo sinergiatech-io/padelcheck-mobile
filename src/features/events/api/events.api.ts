@@ -207,6 +207,7 @@ export function eventDetailDisplay(event: PlayerEventDetail) {
     ...eventDisplay(event),
     dateLabel,
     priceLabel: event.entryFee === null ? undefined : feeFormat.format(event.entryFee),
+    rankingLabel: event.awardsRankingPoints === false ? 'No suma puntos · ranking anual' : 'Suma puntos · ranking anual',
   }
 }
 
