@@ -7,6 +7,10 @@ import { myTournamentCategoryPath } from '@/features/my-tournaments/my-tournamen
 import type { MyTournament } from '@/features/my-tournaments/types'
 import { TournamentResultChip } from './TournamentResultChip'
 
+const nextMatchLabel = new Intl.DateTimeFormat('es-AR', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires',
+})
+
 type MyTournamentCardProps = {
   tournament: MyTournament
   variant: 'active' | 'history'
@@ -79,6 +83,10 @@ function CardBody({ tournament, variant }: MyTournamentCardProps) {
         <DetailRow label="Compañero" value={tournament.partnerName} />
         {variant === 'active' && tournament.registrationStatus === 'WAITLIST' &&
           <DetailRow label="Inscripción" value="En lista de espera" />}
+        {variant === 'active' && tournament.nextMatch && <>
+          <DetailRow label="Próximo partido" value={nextMatchLabel.format(new Date(tournament.nextMatch.startsAt))} />
+          <Text className="font-inter-500 text-caption leading-6 text-[#605e64]">{tournament.nextMatch.venue} · {tournament.nextMatch.court}</Text>
+        </>}
         {variant === 'history' && tournament.result ? (
           <View className="flex-row items-center justify-between">
             <Text className="font-inter-500 text-body-sm leading-8 text-[#605e64]">Resultado</Text>
@@ -100,9 +108,7 @@ function CardBody({ tournament, variant }: MyTournamentCardProps) {
 
 export function MyTournamentCard({ tournament, variant }: MyTournamentCardProps) {
   if (variant === 'active') {
-    const path = tournament.playerId
-      ? `/player/${tournament.playerId}/history/${tournament.eventId}/${tournament.categoryId}/results?active=1`
-      : myTournamentCategoryPath(tournament)
+    const path = myTournamentCategoryPath(tournament)
     return (
       <Link href={path} asChild>
         <Pressable accessibilityRole="button">

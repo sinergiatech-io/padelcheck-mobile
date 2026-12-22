@@ -20,4 +20,5 @@ export type MyTournament = {
   partnerName: string
   /** Solo en historial. */
   result?: MyTournamentResult
+  nextMatch?: { startsAt: string; venue: string; court: string } | null
 }
