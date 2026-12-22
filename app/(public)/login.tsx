@@ -262,7 +262,6 @@ export default function LoginScreen() {
               <Text className="font-inter-500 text-[14px] leading-[21px] text-[#120F18]">Club</Text>
             </Pressable>
           </View>
-          <Button variant="ghost" className="mt-2 h-12" onPress={() => router.push('/help')}>Ayuda y soporte</Button>
           {!enrolling && <Button variant="ghost" className="mt-4 h-12" onPress={() => router.push('/tournaments')}>Continuar como invitado</Button>}
         </View>
       </ScrollView>
