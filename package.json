@@ -26,7 +26,8 @@
     "test:location": "node scripts/test-registration-location.cjs",
     "test:plan": "node scripts/test-plan.cjs",
     "test:club-onboarding": "node scripts/test-club-onboarding.cjs",
-    "test:login-help-removed": "node --test tests/login-help-removed.test.cjs"
+    "test:login-help-removed": "node --test tests/login-help-removed.test.cjs",
+    "test:official-results": "node --test tests/official-results.test.cjs"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",

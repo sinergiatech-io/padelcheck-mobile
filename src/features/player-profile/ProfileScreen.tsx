@@ -1,7 +1,7 @@
 import { Skeleton } from '@/components/ui/skeleton'
 import { useState } from 'react'
 import { Image, Pressable, Text, View } from 'react-native'
-import { router, useLocalSearchParams } from 'expo-router'
+import { Link, Redirect, router, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ChevronDown, Mail, Pencil, Phone } from 'lucide-react-native'
 import { SvgUri } from 'react-native-svg'
@@ -17,7 +17,12 @@ import { ClubAccountButton } from '@/features/auth/ClubAccountButton'
 import { PlayerRanking } from '@/features/ranking/PlayerRanking'
 import { useRefreshControl } from '@/hooks/use-refresh-control'
 import { API_BASE } from '@/lib/constants'
-import { hideProfileOn, resultLabel, usePlayerProfile, useSportingHistory, useTournamentResults } from './profile-api'
+import { ArrowForwardIcon, CalendarTodayIcon, LocationOnIcon } from '@/components/icons/TournamentCardIcons'
+import { Badge } from '@/components/ui/badge'
+import { eventCategoryTabPath } from '@/features/events/category-routes'
+import { TournamentResultChip } from '@/features/my-tournaments/components/TournamentResultChip'
+import type { EventStatus } from '@/features/events/types'
+import { hideProfileOn, historyResultChip, resultLabel, usePlayerProfile, useSportingHistory, useTournamentResults } from './profile-api'
 import type { OwnProfile, Result, SportingProfile } from './profile-api'
 
 const titleClass = 'font-inter-600 text-[14px] leading-5 text-[#120F18]'
@@ -246,35 +251,87 @@ export function HistoryScreen({ playerId }: { playerId: string }) {
   </View>
 }
 
+function statusBadgeVariant(status: EventStatus) {
+  if (status === 'INSCRIPTION_OPEN') return 'primary' as const
+  if (status === 'IN_PROGRESS' || status === 'FINISHED') return 'success' as const
+  if (status === 'CANCELLED') return 'destructive' as const
+  return 'neutral' as const
+}
+
+function statusLabel(status: EventStatus) {
+  if (status === 'INSCRIPTION_OPEN') return 'Inscripciones abiertas'
+  if (status === 'INSCRIPTION_CLOSED') return 'Cerrado'
+  if (status === 'IN_PROGRESS') return 'Torneo en curso'
+  if (status === 'FINISHED') return 'Finalizado'
+  if (status === 'CANCELLED') return 'Cancelado'
+  return 'Borrador'
+}
+
 export function TournamentResultsScreen({ playerId, eventId, divisionId }: { playerId: string; eventId: string; divisionId: string }) {
   const { active: activeParam } = useLocalSearchParams<{ active?: string }>()
   const active = activeParam === '1'
-  const query = useTournamentResults(playerId, eventId, divisionId, active)
+  const query = useTournamentResults(playerId, eventId, divisionId, false, !active)
   const data = hideProfileOn(query.error) ? undefined : query.data
   const { refreshing, onRefresh } = useRefreshControl(async () => { await query.refetch({ cancelRefetch: false }) })
-  return <SafeAreaView edges={['bottom']} className="flex-1 bg-[#FEFEFE]">
-    <ProfileHeader title={active ? 'Detalle del torneo' : 'Resultados oficiales'} back={() => {
+  const chip = data?.result && data.result in historyResultChip ? historyResultChip[data.result as keyof typeof historyResultChip] : undefined
+  if (active) return <Redirect href={`/events/${eventId}/categories/${divisionId}`} />
+  return <SafeAreaView edges={['bottom']} className="flex-1 bg-[#f6f6f6]">
+    <ProfileHeader title="Resultados oficiales" back={() => {
       if (router.canGoBack()) router.back()
-      else if (active) router.replace('/my-tournaments')
       else router.replace({ pathname: '/player/[playerId]/history', params: { playerId } })
     }} />
     <RefreshableScrollView alwaysBounceVertical refreshing={refreshing} onRefresh={onRefresh}
       contentContainerStyle={{ padding: 16, paddingTop: 20, gap: 12, flexGrow: 1 }}>
       {query.isPending && <ProfileSkeleton />}
-      {query.isError && <ProfileError message={active ? 'No pudimos cargar el torneo.' : 'No pudimos cargar los resultados.'} onRetry={() => { void query.refetch() }} />}
+      {query.isError && <ProfileError message="No pudimos cargar los resultados." onRetry={() => { void query.refetch() }} />}
       {data && <>
-        <Text accessibilityRole="header" className="font-inter-600 text-lg">{data.tournament}</Text>
-        <Text className={secondary}>{data.category}</Text>
-        {active && <View className="gap-2 rounded-2xl border border-[#e7e7e8] p-4">
-          <Text className={secondary}>{data.registration === 'WAITLIST' ? 'En lista de espera' : 'Inscripción confirmada'}</Text>
-          <Text className={titleClass}>Próximo partido</Text>
-          {data.nextMatch ? <>
-            <Text className={secondary}>{new Date(data.nextMatch.startsAt).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires' })}</Text>
-            <Text className={secondary}>{data.nextMatch.venue} · {data.nextMatch.court}</Text>
-          </> : <Text className={secondary}>Todavía no hay un partido programado.</Text>}
-        </View>}
-        {!active && !data.matches.length && <Text className={secondary}>Resultado no disponible</Text>}
-        {data.matches.map(match => <View key={match.id} className="gap-2 rounded-2xl border border-[#e7e7e8] p-4">
+        <View className="overflow-hidden rounded-2xl border border-[#e7e7e8] bg-surface">
+          <View className="px-4 pt-2">
+            <View className="flex-row items-center justify-between py-2">
+              <Text className="shrink font-inter-700 text-base leading-8 text-dark-900" numberOfLines={1}>{data.tournament}</Text>
+              {data.status && <Badge variant={statusBadgeVariant(data.status)} className="ml-2 shrink-0 rounded-lg px-2 py-1">
+                {statusLabel(data.status)}
+              </Badge>}
+            </View>
+            <View className="pb-2">
+              {data.club ? <Text className="font-inter-500 text-body-sm leading-8 text-[#605e64]">{data.club}</Text> : null}
+              {data.locationName ? <View className="flex-row items-center gap-2">
+                <LocationOnIcon size={24} color="#605E64" />
+                <Text className="font-inter-500 text-caption leading-8 text-[#605e64]">{data.locationName}</Text>
+              </View> : null}
+              {data.date ? <View className="h-6 flex-row items-center gap-2">
+                <CalendarTodayIcon size={24} color="#605E64" />
+                <Text className="font-inter-500 text-caption leading-6 text-[#605e64]">{calendarDate.format(utcDate(data.date))}</Text>
+              </View> : null}
+            </View>
+          </View>
+          <View className="border-t border-[#b6b5b7] px-4 py-2">
+            <View className="flex-row items-center justify-between">
+              <Text className="font-inter-500 text-body-sm leading-8 text-[#605e64]">Categoría</Text>
+              <Text className="font-inter-600 text-body-sm leading-8 text-[#413f46]">{data.category}</Text>
+            </View>
+            {data.partnerName ? <View className="flex-row items-center justify-between">
+              <Text className="font-inter-500 text-body-sm leading-8 text-[#605e64]">Compañero</Text>
+              <Text className="font-inter-600 text-body-sm leading-8 text-[#413f46]">{data.partnerName}</Text>
+            </View> : null}
+            {chip ? <View className="flex-row items-center justify-between">
+              <Text className="font-inter-500 text-body-sm leading-8 text-[#605e64]">Resultado</Text>
+              <TournamentResultChip result={chip} />
+            </View> : data.result === 'UNAVAILABLE' || !data.matches.length ? <View className="flex-row items-center justify-between">
+              <Text className="font-inter-500 text-body-sm leading-8 text-[#605e64]">Resultado</Text>
+              <Text className="font-inter-600 text-body-sm leading-8 text-[#413f46]">Resultado no disponible</Text>
+            </View> : null}
+          </View>
+          <Link href={eventCategoryTabPath(eventId, divisionId, 'cuadros')} asChild>
+            <Pressable accessibilityRole="link" className="flex-row items-center justify-between px-4 py-1">
+              <Text className="font-inter-600 text-body-sm leading-8 text-primary-600">Ver cuadro de la categoría</Text>
+              <ArrowForwardIcon size={24} color="#B7BC33" />
+            </Pressable>
+          </Link>
+        </View>
+        {!data.matches.length && <Text className={secondary}>Resultado no disponible</Text>}
+        {data.matches.map(match => <View key={match.id} className="gap-1 rounded-2xl border border-[#e7e7e8] bg-surface p-4">
+          {match.stage ? <Text className="font-inter-600 text-[11px] uppercase tracking-wide text-[#929195]">{match.stage}</Text> : null}
           <Text className={titleClass}>{match.home} vs. {match.away}</Text>
           <Text className={secondary}>{match.walkover ? 'Walkover' : match.sets.length ? match.sets.map(set => set.home + '–' + set.away).join(' · ') : 'Marcador no disponible'}</Text>
           <Text className={secondary}>Ganadores: {match.winner}</Text>

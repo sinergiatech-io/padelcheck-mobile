@@ -39,8 +39,18 @@ export type TournamentResults = {
   category: string
   registration?: 'CONFIRMED' | 'WAITLIST'
   nextMatch?: { startsAt: string; venue: string; court: string }
-  matches: { id: string; home: string; away: string; winner: string; sets: { home: number; away: number }[]; walkover: boolean }[]
+  club?: string
+  locationName?: string
+  date?: string
+  partnerName?: string
+  result?: Result | null
+  status?: 'DRAFT' | 'PUBLISHED' | 'INSCRIPTION_OPEN' | 'INSCRIPTION_CLOSED' | 'IN_PROGRESS' | 'FINISHED' | 'CANCELLED'
+  matches: { id: string; home: string; away: string; winner: string; sets: { home: number; away: number }[]; walkover: boolean; stage?: string }[]
 }
+
+export const historyResultChip = {
+  CHAMPION: 'campeon', FINALIST: 'final', SEMIFINAL: 'semifinal', QUARTERFINAL: 'cuartos',
+} as const
 
 export const resultLabel: Record<Result, string> = {
   CHAMPION: 'Campeón', FINALIST: 'Finalista', SEMIFINAL: 'Semifinal',
@@ -90,12 +100,13 @@ export function useSportingHistory(playerId: string) {
   })
 }
 
-export function useTournamentResults(playerId: string, eventId: string, divisionId: string, active = false) {
+export function useTournamentResults(playerId: string, eventId: string, divisionId: string, active = false, enabled = true) {
   const { user } = useAuth()
   const segments = [playerId, eventId, divisionId].map(encodeURIComponent)
   const path = '/players/' + segments[0] + '/history/' + segments[1] + '/' + segments[2] + '/results'
   return useQuery({
     queryKey: [...profileKey(user?.userId, playerId), 'results', eventId, divisionId, active],
+    enabled: Boolean(user) && enabled,
     retry: false,
     queryFn: ({ signal }) => apiClient.get<TournamentResults>(active ? path + '?active=true' : path, { ...profileRequest, signal }),
   })
