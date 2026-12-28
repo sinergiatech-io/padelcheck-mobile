@@ -47,7 +47,9 @@ function FramingEditor({ title, src, initial, aspect, onCancel, onApply }: {
           <Text style={s.title}>{title}</Text>
         </View>
         <View style={{ flex: 1, justifyContent: 'center', padding: 16 }}>
-          <FramedImage uri={src} framingValue={{ scale, offsetX, offsetY }} mode={aspect === 'square' ? 'contain' : 'cover'} style={[frameStyle, { alignSelf: 'center', backgroundColor: '#2a2730' }]} />
+          <FramedImage uri={src} framingValue={{ scale, offsetX, offsetY }} mode={aspect === 'square' ? 'contain' : 'cover'} style={[frameStyle, { alignSelf: 'center', backgroundColor: '#2a2730' }]}
+            onDrag={aspect === 'cover' ? (x, y) => { setOffsetX(x); setOffsetY(y) } : undefined} />
+          {aspect === 'cover' && <Text style={{ color: '#ffffffcc', textAlign: 'center', marginTop: 12 }}>Arrastrá la imagen para elegir qué parte se ve</Text>}
         </View>
         <View style={{ padding: 16, gap: 12 }}>
           <Text style={{ color: '#fff' }}>Zoom {scale.toFixed(2)}</Text>

@@ -106,6 +106,66 @@ export function framedTransform(value: ImageFraming | null | undefined, width: n
   ] as const
 }
 
+type Size = { width: number; height: number }
+
+/**
+ * Portada: encuadre como el flyer del evento (misma cuenta que la web). offsetX/offsetY (−50…50)
+ * eligen qué parte se ve como object-position (0…100 %), y el zoom escala desde ese mismo punto,
+ * así la imagen siempre cubre el marco. Sin translate.
+ */
+export function coverPosition(offset: number) {
+  return Math.max(0, Math.min(100, 50 + offset))
+}
+
+export function coverFramingLayout(value: ImageFraming | null | undefined, natural: Size | null | undefined, frame: Size) {
+  const f = framing(value)
+  const px = coverPosition(f.offsetX)
+  const py = coverPosition(f.offsetY)
+  const origin = px + '% ' + py + '%'
+  if (!natural?.width || !natural.height || !frame.width || !frame.height) {
+    // Hasta conocer el tamaño natural: cover centrado (igual que antes con offset 0).
+    return { image: { position: 'absolute' as const, left: 0, top: 0, width: frame.width, height: frame.height }, scale: f.scale, origin, known: false }
+  }
+  const k = Math.max(frame.width / natural.width, frame.height / natural.height)
+  const width = natural.width * k
+  const height = natural.height * k
+  return {
+    image: {
+      position: 'absolute' as const,
+      width,
+      height,
+      left: (frame.width - width) * px / 100,
+      top: (frame.height - height) * py / 100,
+    },
+    scale: f.scale,
+    origin,
+    known: true,
+  }
+}
+
+/** Píxeles de imagen que sobran fuera del marco en cada eje (tamaño natural × factor cover × zoom − marco). */
+export function coverOverflow(natural: Size, frame: Size, scale: number) {
+  if (!(natural.width > 0 && natural.height > 0 && frame.width > 0 && frame.height > 0)) return { x: 0, y: 0 }
+  const k = Math.max(frame.width / natural.width, frame.height / natural.height) * (scale > 0 ? scale : 1)
+  return {
+    x: Math.max(0, natural.width * k - frame.width),
+    y: Math.max(0, natural.height * k - frame.height),
+  }
+}
+
+export function clampCoverOffset(value: number) {
+  return Math.max(-50, Math.min(50, value))
+}
+
+/**
+ * Arrastre: mover la imagen sigue al dedo, así que el offset baja cuando se arrastra
+ * hacia la derecha o abajo. Sin sobrante en ese eje no hay nada que mover.
+ */
+export function dragCoverOffset(start: number, delta: number, overflow: number) {
+  if (!(overflow > 0.5)) return clampCoverOffset(start)
+  return clampCoverOffset(start - delta / overflow * 100)
+}
+
 const HM = /^([01]\d|2[0-3]):([0-5]\d)$/
 
 export function parseScheduleMinutes(value: string, allowEndOfDay: boolean): number | null {
