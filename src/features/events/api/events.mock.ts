@@ -24,7 +24,7 @@ const events: Event[] = [
     locationName: 'Buenos Aires, Buenos Aires',
     status: 'INSCRIPTION_OPEN',
     dateLabel: '15 - 22 Mayo 2026',
-    priceLabel: '$25.000 por pareja',
+    priceLabel: '$25.000 por persona',
     categories: OPEN_OTONO_CATEGORIES,
   },
   {
@@ -46,7 +46,7 @@ const events: Event[] = [
     locationName: 'Buenos Aires, Buenos Aires',
     status: 'IN_PROGRESS',
     dateLabel: '10 - 17 Mayo 2026',
-    priceLabel: '$30.000 por pareja',
+    priceLabel: '$30.000 por persona',
     categories: [
       {
         id: '4ta',
@@ -100,7 +100,7 @@ const events: Event[] = [
     locationName: 'Mar del Plata, Buenos Aires',
     status: 'IN_PROGRESS',
     dateLabel: '01 - 09 Junio 2026',
-    priceLabel: '$28.000 por pareja',
+    priceLabel: '$28.000 por persona',
     categories: [
       {
         id: '6ta',
