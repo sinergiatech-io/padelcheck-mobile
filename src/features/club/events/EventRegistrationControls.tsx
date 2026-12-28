@@ -67,8 +67,8 @@ export function RegistrationWindowFields({ form, disabled = false }: {
     <Copy small muted>Cierre</Copy>
     <Input accessibilityLabel="Cierre" placeholder="AAAA-MM-DD HH:MM" value={form.end.replace('T', ' ')}
       editable={!disabled} onChangeText={value => form.setEnd(value.replace(' ', 'T'))} />
-    <Copy small muted>Precio por pareja (ARS)</Copy>
-    <Input accessibilityLabel="Precio por pareja" keyboardType="decimal-pad" value={form.fee} editable={!disabled} onChangeText={form.setFee} />
+    <Copy small muted>Precio por persona (ARS)</Copy>
+    <Input accessibilityLabel="Precio por persona" keyboardType="decimal-pad" value={form.fee} editable={!disabled} onChangeText={form.setFee} />
     <Copy small muted>Modo de cierre</Copy>
     <View style={s.row} accessibilityRole="radiogroup">
       {(['MANUAL', 'AUTOMATIC'] as const).map(mode => <Button key={mode} accessibilityRole="radio"
