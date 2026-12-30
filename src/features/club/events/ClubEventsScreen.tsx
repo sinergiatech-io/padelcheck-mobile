@@ -12,6 +12,7 @@ import { hubNotice } from './hub-model'
 import { clubEvents } from './event-api'
 import { publicTournamentKey } from '@/features/public-tournaments/api'
 import { EventCard as TournamentCard } from '@/features/events/components/EventCard'
+import { getEventStatusChip } from '@/features/events/event-status-chip'
 import { canEditEvent, eventWrite, rankingAnnualLabel, withUploadedFlyer, withoutFlyer } from './event-model'
 import { EventRankingChoice } from './EventRankingChoice'
 import { EventFlyerCover } from '@/features/events/components/EventFlyerCover'
@@ -22,7 +23,7 @@ import { EventHubActions } from './EventHubActions'
 import { actionsByStatus } from './event-hub-actions'
 import { Banner } from './division-ui'
 import {
-  availableInfrastructure, customNotice, eventDates, eventPrice, presets, statusLabels, toggleChoice, toggleVenue,
+  availableInfrastructure, customNotice, eventDates, eventPrice, presets, toggleChoice, toggleVenue,
   validEventDates, validInfrastructure, venueLocation, type ClubEvent, type ClubEventDetail, type EventDraft,
 } from './event-model'
 import { detailKey, listKey, useEventDetail, useEventList, useEventSearch, useEventWizard } from './use-club-events'
@@ -91,7 +92,7 @@ function EventCard({ event }: { event: ClubEvent }) {
   return <View style={s.eventCard}>
     <EventFlyerCover flyerUrl={event.flyerUrl} title={event.name} style={s.coverSize} flyerPositionY={event.flyerPositionY}
       gradient={{ colors: ['#e5e8a0', '#eef0c1'], start: { x: 0, y: 0 }, end: { x: 1, y: 1 } }} overlayStyle={s.coverOverlay}>
-      <View style={[s.badge, event.status === 'INSCRIPTION_OPEN' && s.openBadge]}><Copy small>{statusLabels[event.status]}</Copy></View>
+      <View style={[s.badge, { backgroundColor: getEventStatusChip(event.status).backgroundColor }]}><Copy small>{getEventStatusChip(event.status).label}</Copy></View>
     </EventFlyerCover>
     <View style={s.eventContent}>
       <View style={s.row}>

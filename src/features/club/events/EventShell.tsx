@@ -156,7 +156,6 @@ export const s = StyleSheet.create({
   coverSize: { height: 110 },
   coverOverlay: { alignItems: 'flex-end', padding: 12 },
   badge: { borderRadius: 8, backgroundColor: '#dedde0', paddingHorizontal: 8, paddingVertical: 4 },
-  openBadge: { backgroundColor: '#c9cf38' },
   eventContent: { gap: 4, paddingHorizontal: 16, paddingVertical: 8 },
   edit: { height: 40, width: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff5e7' },
   linkRow: { flexDirection: 'row', gap: 12, justifyContent: 'space-between', alignItems: 'center', minHeight: 32, marginTop: 8 },
