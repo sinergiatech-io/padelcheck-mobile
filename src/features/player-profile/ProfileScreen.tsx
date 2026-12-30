@@ -21,9 +21,9 @@ import { ArrowForwardIcon, CalendarTodayIcon, LocationOnIcon } from '@/component
 import { Badge } from '@/components/ui/badge'
 import { eventCategoryTabPath } from '@/features/events/category-routes'
 import { TournamentResultChip } from '@/features/my-tournaments/components/TournamentResultChip'
-import type { EventStatus } from '@/features/events/types'
 import { hideProfileOn, historyResultChip, resultLabel, usePlayerProfile, useSportingHistory, useTournamentResults } from './profile-api'
 import type { OwnProfile, Result, SportingProfile } from './profile-api'
+import { getEventStatusChip } from '@/features/events/event-status-chip'
 
 const titleClass = 'font-inter-600 text-[14px] leading-5 text-[#120F18]'
 const secondary = 'font-sans text-[13px] leading-5 text-[#605e64]'
@@ -251,21 +251,7 @@ export function HistoryScreen({ playerId }: { playerId: string }) {
   </View>
 }
 
-function statusBadgeVariant(status: EventStatus) {
-  if (status === 'INSCRIPTION_OPEN') return 'primary' as const
-  if (status === 'IN_PROGRESS' || status === 'FINISHED') return 'success' as const
-  if (status === 'CANCELLED') return 'destructive' as const
-  return 'neutral' as const
-}
 
-function statusLabel(status: EventStatus) {
-  if (status === 'INSCRIPTION_OPEN') return 'Inscripciones abiertas'
-  if (status === 'INSCRIPTION_CLOSED') return 'Cerrado'
-  if (status === 'IN_PROGRESS') return 'Torneo en curso'
-  if (status === 'FINISHED') return 'Finalizado'
-  if (status === 'CANCELLED') return 'Cancelado'
-  return 'Borrador'
-}
 
 export function TournamentResultsScreen({ playerId, eventId, divisionId }: { playerId: string; eventId: string; divisionId: string }) {
   const { active: activeParam } = useLocalSearchParams<{ active?: string }>()
@@ -289,8 +275,8 @@ export function TournamentResultsScreen({ playerId, eventId, divisionId }: { pla
           <View className="px-4 pt-2">
             <View className="flex-row items-center justify-between py-2">
               <Text className="shrink font-inter-700 text-base leading-8 text-dark-900" numberOfLines={1}>{data.tournament}</Text>
-              {data.status && <Badge variant={statusBadgeVariant(data.status)} className="ml-2 shrink-0 rounded-lg px-2 py-1">
-                {statusLabel(data.status)}
+              {data.status && <Badge className="ml-2 shrink-0 rounded-lg px-2 py-1" style={{ backgroundColor: getEventStatusChip(data.status).backgroundColor, borderColor: 'transparent' }} textClassName="text-dark-900">
+                {getEventStatusChip(data.status).label}
               </Badge>}
             </View>
             <View className="pb-2">

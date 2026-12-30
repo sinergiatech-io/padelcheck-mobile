@@ -2,10 +2,10 @@ import { Link } from 'expo-router'
 import { Pressable, Text, View } from 'react-native'
 import { Badge } from '@/components/ui/badge'
 import { ArrowForwardIcon, CalendarTodayIcon, LocationOnIcon } from '@/components/icons/TournamentCardIcons'
-import type { EventStatus } from '@/features/events/types'
 import { myTournamentCategoryPath } from '@/features/my-tournaments/my-tournament-routes'
 import type { MyTournament } from '@/features/my-tournaments/types'
 import { TournamentResultChip } from './TournamentResultChip'
+import { getEventStatusChip } from '@/features/events/event-status-chip'
 
 const nextMatchLabel = new Intl.DateTimeFormat('es-AR', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires',
@@ -16,21 +16,7 @@ type MyTournamentCardProps = {
   variant: 'active' | 'history'
 }
 
-function statusBadgeVariant(status: EventStatus) {
-  if (status === 'INSCRIPTION_OPEN') return 'primary' as const
-  if (status === 'IN_PROGRESS' || status === 'FINISHED') return 'success' as const
-  if (status === 'CANCELLED') return 'destructive' as const
-  return 'neutral' as const
-}
 
-function statusLabel(status: EventStatus) {
-  if (status === 'INSCRIPTION_OPEN') return 'Inscripciones abiertas'
-  if (status === 'INSCRIPTION_CLOSED') return 'Cerrado'
-  if (status === 'IN_PROGRESS') return 'Torneo en curso'
-  if (status === 'FINISHED') return 'Finalizado'
-  if (status === 'CANCELLED') return 'Cancelado'
-  return 'Borrador'
-}
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
@@ -67,8 +53,8 @@ function CardBody({ tournament, variant }: MyTournamentCardProps) {
           <Text className="shrink font-inter-700 text-base leading-8 text-dark-900" numberOfLines={1}>
             {tournament.title}
           </Text>
-          <Badge variant={statusBadgeVariant(tournament.status)} className="ml-2 shrink-0 rounded-lg px-2 py-1">
-            {statusLabel(tournament.status)}
+          <Badge className="ml-2 shrink-0 rounded-lg px-2 py-1" style={{ backgroundColor: getEventStatusChip(tournament.status).backgroundColor, borderColor: 'transparent' }} textClassName="text-dark-900">
+            {getEventStatusChip(tournament.status).label}
           </Badge>
         </View>
         <View className="pb-2">

@@ -12,40 +12,17 @@ import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import type { Event } from '../types'
 import { EventFlyerCover } from './EventFlyerCover'
+import { getEventStatusChip } from '../event-status-chip'
 
 const PRIMARY_600 = '#B4BA2F'
-
-function badgeVariant(status: Event['status']) {
-  if (status === 'INSCRIPTION_OPEN') return 'primary'
-  if (status === 'IN_PROGRESS' || status === 'FINISHED') return 'success'
-  if (status === 'CANCELLED') return 'destructive'
-  return 'neutral'
-}
-
-function badgeLabel(status: Event['status']) {
-  if (status === 'PUBLISHED') return 'Publicado'
-  if (status === 'INSCRIPTION_OPEN') return 'Inscripciones abiertas'
-  if (status === 'INSCRIPTION_CLOSED') return 'Cerrado'
-  if (status === 'IN_PROGRESS') return 'Torneo en curso'
-  if (status === 'FINISHED') return 'Finalizado'
-  if (status === 'CANCELLED') return 'Cancelado'
-  return 'Borrador'
-}
 
 type CardEvent = Pick<Event, 'id' | 'title' | 'club' | 'status' | 'locationName' | 'dateLabel' | 'flyerUrl' | 'flyerPositionY'> & { priceLabel?: string; rankingLabel?: string }
 
 const cover = { height: 111, borderTopLeftRadius: 16, borderTopRightRadius: 16 } as const
 const badgeOverlay = { alignItems: 'flex-end', paddingHorizontal: 10, paddingVertical: 12 } as const
 
-const detailBadgeStyles: Partial<Record<Event['status'], string>> = {
-  PUBLISHED: 'border-transparent bg-[#b5ebcd]',
-  INSCRIPTION_CLOSED: 'border-transparent bg-[#f7ad36]',
-  IN_PROGRESS: 'border-transparent bg-[#6298f8]',
-  FINISHED: 'border-transparent bg-[#e0dfe0]',
-}
-
-export function EventCard({ event, detail = false, clubHub = false, href }: { event: CardEvent; detail?: boolean; clubHub?: boolean; href?: React.ComponentProps<typeof Link>['href'] }) {
-  const hubBadge = clubHub && (event.status === 'DRAFT' ? 'border-transparent bg-[#adadad]' : event.status === 'CANCELLED' && 'border-transparent bg-[#f56868]')
+export function EventCard({ event, detail = false, href }: { event: CardEvent; detail?: boolean; clubHub?: boolean; href?: React.ComponentProps<typeof Link>['href'] }) {
+  const chip = getEventStatusChip(event.status)
   const color = detail ? '#C9CF38' : '#605E64'
   const card = (
     <Card className="overflow-hidden rounded-2xl border border-[#e7e7e8]">
@@ -54,11 +31,11 @@ export function EventCard({ event, detail = false, clubHub = false, href }: { ev
         overlayStyle={badgeOverlay}>
         <View pointerEvents="box-none">
           <Badge
-            variant={badgeVariant(event.status)}
-            className={cn('rounded-lg px-2', detail ? 'py-[3px]' : 'py-1', (detail || event.status === 'PUBLISHED') && detailBadgeStyles[event.status], hubBadge)}
-            textClassName={cn('font-sans', detail && 'text-[12px] leading-4', (hubBadge || (detail || event.status === 'PUBLISHED') && detailBadgeStyles[event.status]) && 'text-dark-900')}
+            className={cn('rounded-lg px-2', detail ? 'py-[3px]' : 'py-1')}
+            style={{ backgroundColor: chip.backgroundColor, borderColor: 'transparent' }}
+            textClassName={cn('font-sans text-dark-900', detail && 'text-[12px] leading-4')}
           >
-            {detail && event.status === 'INSCRIPTION_CLOSED' ? 'Inscripciones cerradas' : badgeLabel(event.status)}
+            {chip.label}
           </Badge>
         </View>
       </EventFlyerCover>

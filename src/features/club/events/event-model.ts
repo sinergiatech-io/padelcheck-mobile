@@ -7,7 +7,7 @@ export const statusLabels = {
   PUBLISHED: 'Publicado',
   INSCRIPTION_OPEN: 'Inscripciones abiertas',
   INSCRIPTION_CLOSED: 'Inscripciones cerradas',
-  IN_PROGRESS: 'En curso',
+  IN_PROGRESS: 'Torneo en curso',
   FINISHED: 'Finalizado',
   CANCELLED: 'Cancelado',
 }
